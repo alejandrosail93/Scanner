@@ -611,7 +611,7 @@ async function run(){
   if($('#go').disabled)return;   // analisi già in corso: ignora Invio/clic ripetuti
   const syms=[...new Set($('#sym').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
   if(!syms.length)return;
-  $('#go').disabled=true;store.clear();const errs=[];
+  $('#go').disabled=true;await histReady;store.clear();const errs=[];
   for(let i=0;i<syms.length;i++){
     setStatus(`Scarico ${syms[i]} (${i+1}/${syms.length})…`);
     try{const r=await fetchSeries(syms[i]);store.set(syms[i],{sym:syms[i],...r,src:'yahoo'});}
@@ -801,13 +801,58 @@ function cleanItem(it){
   const log=(Array.isArray(it.log)?it.log:[]).map(cleanSnap).filter(Boolean);if(!log.length)log.push(last);
   return {sym:it.sym.slice(0,30),name:String(it.name||'').slice(0,120),cur:String(it.cur||'').slice(0,10),addedAt:num(it.addedAt)??last.at,last,prev:cleanSnap(it.prev),log:log.slice(-30),err:it.err?String(it.err).slice(0,300):null,n:num(it.n)||1};
 }
-function loadH(){
-  try{
-    const j=JSON.parse(localStorage.getItem(HK)||'null');
-    if(j&&Array.isArray(j.items)){H={items:j.items.map(cleanItem).filter(Boolean),lastUpdate:num(j.lastUpdate)};}
-  }catch(e){persistOK=false;}
+// ---- Salvataggio: IndexedDB (quota ampia) con ripiego su localStorage (≈5 MB condivisi con gli altri strumenti dello stesso sito)
+const withTimeout=(pr,ms,msg)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg||'timeout')),ms))]);
+const IDB={
+  db:null,
+  open(){return withTimeout(new Promise((res,rej)=>{try{const r=indexedDB.open('rb_scanner',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('IndexedDB non disponibile'));r.onblocked=()=>rej(new Error('IndexedDB bloccato'));}catch(e){rej(e);}}),3000,'IndexedDB non risponde');},
+  async conn(){return this.db||(this.db=await this.open());},
+  async get(k){const db=await this.conn();return withTimeout(new Promise((res,rej)=>{const q=db.transaction('kv','readonly').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}),3000,'lettura IndexedDB scaduta');},
+  async set(k,v){const db=await this.conn();return withTimeout(new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('transazione annullata'));}),3000,'scrittura IndexedDB scaduta');}
+};
+const lsGet=()=>{try{return localStorage.getItem(HK);}catch(e){return null;}};
+const lsDel=()=>{try{localStorage.removeItem(HK);}catch(e){}};
+let storeErr='',saveChain=Promise.resolve();
+function mergeItems(target,list){
+  let add=0,upd=0;
+  for(const raw of list){
+    const it=cleanItem(raw);if(!it)continue;
+    const cur=target.find(x=>x.sym===it.sym);
+    if(!cur){target.push(it);add++;}else if(it.last.at>cur.last.at){target[target.indexOf(cur)]=it;upd++;}
+  }
+  return {add,upd};
 }
-function saveH(){try{localStorage.setItem(HK,JSON.stringify(H));}catch(e){persistOK=false;}$('#persistWarn').classList.toggle('hidden',persistOK);}
+async function saveNow(){
+  const data=JSON.stringify(H);
+  try{await IDB.set('history',data);persistOK=true;storeErr='';lsDel();return;}   // ok: la vecchia copia in localStorage non serve più e libera spazio
+  catch(e1){
+    try{localStorage.setItem(HK,data);persistOK=true;storeErr='';return;}      // ripiego
+    catch(e2){persistOK=false;storeErr=((e2&&e2.name)||'errore')+((e1&&e1.name)?' · IndexedDB: '+e1.name:'');}
+  }
+}
+function saveH(){saveChain=saveChain.then(saveNow).then(updateWarn,updateWarn);}
+function lsUsage(){
+  try{const rows=[];let tot=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),n=(k.length+(localStorage.getItem(k)||'').length)*2;tot+=n;rows.push([k,n]);}rows.sort((a,b)=>b[1]-a[1]);return {tot,top:rows.slice(0,3)};}
+  catch(e){return null;}
+}
+function updateWarn(){
+  const w=$('#persistWarn');if(!w)return;
+  if(persistOK){w.classList.add('hidden');return;}
+  const u=lsUsage(),mb=x=>(x/1048576).toFixed(1).replace('.',',')+' MB';
+  w.innerHTML='Non riesco a salvare lo storico in questo browser ('+esc(storeErr||'archiviazione non disponibile')+'): i dati restano solo finché la pagina è aperta. Usa "Backup" per conservarli.'+
+    (u&&u.tot>1.5*1048576?`<br><span class="small">Altri strumenti su questo sito occupano circa ${mb(u.tot)} di localStorage (chiavi più grandi: ${u.top.map(([k,n])=>esc(k.slice(0,40))+' '+mb(n)).join(', ')}).</span>`:'');
+  w.classList.remove('hidden');
+}
+// caricamento: legge IndexedDB e l'eventuale vecchia copia in localStorage, unisce e migra
+const histReady=withTimeout((async()=>{
+  const srcs=[];
+  try{const t=await IDB.get('history');if(t)srcs.push(JSON.parse(t));}catch(e){}
+  try{const t=lsGet();if(t)srcs.push(JSON.parse(t));}catch(e){}
+  const items=[];let lu=null;
+  for(const j of srcs){if(j&&Array.isArray(j.items)){mergeItems(items,j.items);const t=num(j.lastUpdate);if(t&&(!lu||t>lu))lu=t;}}
+  H={items,lastUpdate:lu};
+  if(lsGet()!==null){await saveNow();}    // migrazione dal vecchio localStorage
+})(),6000,'avvio storico').catch(()=>{});
 function snap(res){
   return {at:Date.now(),d:res.bars[res.last].t,price:+res.c.toFixed(res.c<1?5:3),phaseKey:res.phase.key,phase:res.phase.label,badge:res.phase.badge,tone:res.phase.tone,
     score:Math.round(res.phase.score),lat:Math.round(res.scores.lat),ent:Math.round(res.scores.ent),brk:res.scores.brk==null?null:Math.round(res.scores.brk),
@@ -841,7 +886,7 @@ const SORTS={
 };
 function renderHist(){
   $('#cnt').textContent=H.items.length;
-  $('#persistWarn').classList.toggle('hidden',persistOK);
+  updateWarn();
   $('#updAll').disabled=updating||!H.items.length;$('#updAll').textContent=updating?'Aggiornamento…':'↻ Aggiorna tutti';
   $('#clrAll').textContent=clrArm?'Confermi? Clicca ancora':'Svuota';
   $('#updInfo').textContent=updating?updMsg:[updMsg,H.lastUpdate?'Ultimo aggiornamento: '+fmtDT(H.lastUpdate):''].filter(Boolean).join(' · ');
@@ -911,15 +956,10 @@ function exportCsv(){
   dl('﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'storico-scanner.csv','text/csv;charset=utf-8');
 }
 function importJson(file){
-  file.text().then(t=>{
+  histReady.then(()=>file.text()).then(t=>{
     try{
       const j=JSON.parse(t);if(!j||!Array.isArray(j.items))throw new Error('file non valido');
-      let add=0,upd=0;
-      for(const raw of j.items){
-        const it=cleanItem(raw);if(!it)continue;
-        const cur=H.items.find(x=>x.sym===it.sym);
-        if(!cur){H.items.push(it);add++;}else if(it.last.at>cur.last.at){H.items[H.items.indexOf(cur)]=it;upd++;}
-      }
+      const {add,upd}=mergeItems(H.items,j.items);
       saveH();updMsg=`Ripristino: ${add} titoli aggiunti, ${upd} aggiornati`;renderHist();
     }catch(e){updMsg='Ripristino non riuscito: '+e.message;renderHist();}
   });
@@ -948,7 +988,7 @@ $('#histBody').addEventListener('click',e=>{
   else if(act==='upd')updateRow(sym);
   else if(act==='del'){H.items=H.items.filter(x=>x.sym!==sym);expanded.delete(sym);saveH();renderHist();}
 });
-loadH();renderHist();
+histReady.then(()=>{renderHist();updateWarn();});
 </script>
 </body>
 </html>
