@@ -33,6 +33,9 @@ details.adv summary{cursor:pointer;color:var(--muted)}
 .advgrid label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px}
 .status{margin:12px 0;color:var(--muted);min-height:20px}
 .status.err{color:var(--red)}
+.chips{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--muted)}
+.chip{background:var(--panel2);color:var(--gold);border:1px solid var(--gold);padding:4px 10px;font-size:12px;border-radius:99px}
+pre.code{background:#0d1a2e;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px;color:#c9d5e8}
 .hero{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
 @media(max-width:640px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}}
 .ring{position:relative;width:140px;height:140px}
@@ -104,9 +107,12 @@ tr.sel{background:var(--panel2)}
         <label>Soglia ADX "laterale"<input type="number" id="adxLow" value="20" min="10" max="35" step="1"></label>
         <label>Margine breakout (× ATR)<input type="number" id="brkATR" value="0.5" min="0.1" max="2" step="0.1"></label>
         <label>Volume breakout (× media 20g)<input type="number" id="volMult" value="1.5" min="1" max="4" step="0.1"></label>
-        <label>Proxy CORS personalizzato (opzionale)<input type="text" id="proxy" placeholder="https://tuo-proxy/?url=" style="min-width:0"></label>
+        <label>Proxy CORS personale (opzionale)<input type="text" id="proxy" placeholder="https://tuo-worker.workers.dev/?url=" title="Se il tuo proxy vuole l'URL in un punto diverso, usa il segnaposto {url}" style="min-width:0"></label>
       </div>
-      <p class="sub" style="margin:10px 0 0;font-size:12px">I dati arrivano da Yahoo Finance (giornaliero, 2 anni) tramite proxy pubblici, che possono essere lenti o bloccati. Se il download fallisce, scarica il CSV storico da Yahoo/Stooq/Investing e usa "Carica CSV" (colonne Date, Open, High, Low, Close, Volume).</p>
+      <p class="sub" style="margin:10px 0 0;font-size:12px">I dati arrivano da Yahoo Finance (giornaliero, 2 anni) tramite proxy pubblici, che possono essere lenti, bloccati o richiedere una chiave. Per ETF e titoli europei usa il suffisso di borsa (es. SCWX.MI, VWCE.DE, ENI.MI). Se il download fallisce, scarica il CSV storico da Yahoo/Stooq/Investing e usa "Carica CSV" (colonne Date, Open, High, Low, Close, Volume).</p>
+      <details class="adv" style="margin-top:8px"><summary>Proxy personale gratuito (Cloudflare Worker)</summary>
+        <p class="sub" style="margin:8px 0;font-size:12px">È la soluzione più stabile. Su dash.cloudflare.com crea un Worker, incolla questo codice, pubblicalo e inserisci nel campo qui sopra l'indirizzo del Worker seguito da <code>?url=</code>. Funziona solo per Yahoo Finance e viene ricordato dal browser.</p>
+        <pre class="code" id="workerCode"></pre></details>
     </details>
   </div>
 
@@ -474,39 +480,70 @@ const TONE={up:COL.green,down:COL.red,gold:COL.gold,blue:COL.blue,warn:COL.orang
 const store=new Map();let analyses=[],selected=null,chartBars=140;
 
 try{$('#proxy').value=localStorage.getItem('rb_proxy')||'';}catch(e){}
+$('#workerCode').textContent=`export default {
+  async fetch(req) {
+    const u = new URL(req.url).searchParams.get('url');
+    if (!u || !/^https:\/\/query[12]\.finance\.yahoo\.com\//.test(u))
+      return new Response('richiesta non valida', { status: 400 });
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    return new Response(r.body, { status: r.status, headers: {
+      'content-type': 'application/json',
+      'access-control-allow-origin': '*',
+      'cache-control': 'public, max-age=300' } });
+  }
+};`;
 $('#proxy').addEventListener('change',()=>{try{localStorage.setItem('rb_proxy',$('#proxy').value.trim());}catch(e){}});
 
 function setStatus(t,err){const s=$('#status');s.textContent=t;s.className='status'+(err?' err':'');}
 function opts(){return {win:$('#win').value==='auto'?'auto':+$('#win').value,adxLow:+$('#adxLow').value||20,brkATR:+$('#brkATR').value||0.5,volMult:+$('#volMult').value||1.5};}
 
-async function fetchT(url,ms=9000){
+async function fetchT(url,ms=8000){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
-  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text();}
+  try{const r=await fetch(url,{signal:ac.signal});return {status:r.status,text:await r.text()};}
   finally{clearTimeout(t);}
+}
+// Yahoo non invia header CORS: dal browser serve sempre un proxy. Si provano in sequenza.
+function proxyList(target){
+  const e=encodeURIComponent(target),list=[];
+  const c=$('#proxy').value.trim();
+  if(c){let h='proxy personale';try{h=new URL(c.replace('{url}','x')).hostname;}catch(_){}list.push([h,c.includes('{url}')?c.replace('{url}',e):c+e]);}
+  list.push(['allorigins','https://api.allorigins.win/raw?url='+e],['codetabs','https://api.codetabs.com/v1/proxy/?quest='+e],['corsproxy.io','https://corsproxy.io/?url='+e]);
+  return list;
+}
+async function viaProxies(target,valid){
+  const errs=[];
+  for(const [name,u] of proxyList(target)){
+    try{
+      const {status,text}=await fetchT(u);
+      let j;try{j=JSON.parse(text);}catch(_){errs.push(name+': risposta non valida (HTTP '+status+')');continue;}
+      if(valid(j))return j;
+      errs.push(name+': risposta inattesa (HTTP '+status+')');
+    }catch(e){errs.push(name+': '+(e.name==='AbortError'?'timeout':'bloccato o non raggiungibile'));}
+  }
+  throw new Error('nessun proxy ha risposto ('+errs.join('; ')+'). Riprova, imposta un proxy tuo nei parametri avanzati oppure usa "Carica CSV".');
 }
 async function fetchSeries(sym){
   const y='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=2y&interval=1d&includePrePost=false';
-  const custom=$('#proxy').value.trim();
-  const tries=[];
-  if(custom)tries.push(custom+encodeURIComponent(y));
-  tries.push(y,'https://corsproxy.io/?url='+encodeURIComponent(y),'https://api.allorigins.win/raw?url='+encodeURIComponent(y),'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(y));
-  let lastErr='nessuna risposta';
-  for(const u of tries){
-    try{
-      const j=JSON.parse(await fetchT(u));
-      const res=j&&j.chart&&j.chart.result&&j.chart.result[0];
-      if(!res){lastErr=(j&&j.chart&&j.chart.error&&j.chart.error.description)||'ticker non trovato';if(j&&j.chart&&j.chart.error)throw new Error(lastErr);continue;}
-      const q=res.indicators.quote[0],ts=res.timestamp||[],bars=[];
-      for(let i=0;i<ts.length;i++){
-        if([q.high[i],q.low[i],q.close[i]].some(x=>x==null||!isFinite(x)))continue;
-        bars.push({t:ts[i],o:q.open[i]??q.close[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0});
-      }
-      if(bars.length<100)throw new Error('storico troppo corto ('+bars.length+' barre)');
-      return {bars,name:res.meta.shortName||res.meta.longName||sym,cur:res.meta.currency||''};
-    }catch(e){lastErr=e.message;if(/ticker|Not Found|No data|corto/i.test(e.message))throw e;}
+  const j=await viaProxies(y,x=>x&&x.chart);
+  const res=j.chart.result&&j.chart.result[0];
+  if(!res){const e=new Error((j.chart.error&&j.chart.error.description)||'nessun dato');e.notFound=true;throw e;}
+  const q=res.indicators.quote[0],ts=res.timestamp||[],bars=[];
+  for(let i=0;i<ts.length;i++){
+    if([q.high[i],q.low[i],q.close[i]].some(x=>x==null||!isFinite(x)))continue;
+    bars.push({t:ts[i],o:q.open[i]??q.close[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0});
   }
-  throw new Error('download non riuscito ('+lastErr+'). Usa "Carica CSV" come alternativa.');
+  if(bars.length<100)throw new Error('storico troppo corto ('+bars.length+' barre, ne servono almeno 100)');
+  return {bars,name:res.meta.shortName||res.meta.longName||sym,cur:res.meta.currency||''};
 }
+async function suggest(sym){
+  try{
+    const j=await viaProxies('https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(sym)+'&quotesCount=8&newsCount=0',x=>x&&Array.isArray(x.quotes));
+    const pr=q=>{const i=['.MI','.DE','.L','.AS','.PA'].findIndex(x=>q.symbol.toUpperCase().endsWith(x));return i<0?9:i;};
+    return j.quotes.filter(q=>q.symbol&&['ETF','EQUITY','MUTUALFUND','INDEX','CRYPTOCURRENCY','FUTURE'].includes(q.quoteType)).sort((a,b)=>pr(a)-pr(b)).slice(0,8);
+  }catch(_){return [];}
+}
+function setStatusHTML(h,err){const s=$('#status');s.innerHTML=h;s.className='status'+(err?' err':'');}
+$('#status').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){$('#sym').value=b.dataset.pick;run();}});
 
 async function run(){
   const syms=[...new Set($('#sym').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
@@ -515,12 +552,17 @@ async function run(){
   for(let i=0;i<syms.length;i++){
     setStatus(`Scarico ${syms[i]} (${i+1}/${syms.length})…`);
     try{const r=await fetchSeries(syms[i]);store.set(syms[i],{sym:syms[i],...r});}
-    catch(e){errs.push(syms[i]+': '+e.message);}
+    catch(e){
+      if(e.notFound){
+        setStatus(`${syms[i]} non trovato, cerco simboli simili…`);
+        const sg=await suggest(syms[i]);
+        errs.push(`Yahoo non trova <b>${esc(syms[i])}</b>. Per titoli ed ETF europei serve il suffisso di borsa (.MI Milano, .DE Xetra, .L Londra, .AS Amsterdam, .PA Parigi).`+
+          (sg.length?`<div class="chips">Forse intendevi: ${sg.map(q=>`<button class="chip" data-pick="${esc(q.symbol)}" title="${esc(q.longname||q.shortname||'')}">${esc(q.symbol)} · ${esc(q.exchDisp||q.exchange||'')}</button>`).join('')}</div>`:''));
+      }else errs.push(`<b>${esc(syms[i])}</b>: ${esc(e.message)}`);
+    }
   }
-  $('#go').disabled=false;
-  selected=null;refresh();
-  setStatus(errs.length?errs.join(' · '):'',!!errs.length);
-  if(!store.size&&!errs.length)setStatus('Nessun dato.',true);
+  $('#go').disabled=false;selected=null;refresh();
+  if(errs.length)setStatusHTML(errs.join('<br>'),true);else setStatus('');
 }
 function loadLocal(sym,bars,name){store.clear();store.set(sym,{sym,bars,name,cur:''});selected=null;refresh();setStatus('');}
 
