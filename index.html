@@ -75,6 +75,21 @@ tr.sel{background:var(--panel2)}
 .note::before{content:"• ";color:var(--gold)}
 .foot{color:var(--muted);font-size:12px;margin-top:18px}
 .hidden{display:none}
+.tabs{display:flex;gap:4px;margin:6px 0 14px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:10px 16px;font-weight:600;font-size:15px}
+.tab.on{color:var(--gold);border-bottom-color:var(--gold)}
+.cnt{background:var(--panel2);border:1px solid var(--line);border-radius:99px;font-size:11px;padding:0 7px;margin-left:6px;color:var(--text);font-weight:500}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .info{color:var(--muted);font-size:12px;margin-left:auto;text-align:right}
+.mini{padding:3px 9px;font-size:12px}
+.chg{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(212,168,75,.15);color:var(--gold);border:1px solid rgba(212,168,75,.4)}
+.empty{color:var(--muted);padding:28px;text-align:center}
+tr.sub td{background:#0d1a2e}
+.hist td{vertical-align:middle}
+.small{font-size:11px;color:var(--muted)}
+.tog{cursor:pointer;color:var(--muted);width:22px;user-select:none}
+.warn{color:var(--orange);font-size:12px;margin:0 0 10px}
+.nowrap{white-space:nowrap}
 .chartbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
 .legend{color:var(--muted);font-size:12px}
 .legend b{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px;border-radius:2px}
@@ -117,7 +132,35 @@ tr.sel{background:var(--panel2)}
   </div>
 
   <div class="status" id="status"></div>
-  <div id="out"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="titolo" role="tab">Titolo</button>
+    <button class="tab" data-tab="storico" role="tab">Storico<span class="cnt" id="cnt">0</span></button>
+  </div>
+
+  <div id="pane-titolo"><div id="out"><div class="empty">Scrivi un ticker (es. SCWX.MI) e premi Analizza, oppure prova una Demo.</div></div></div>
+
+  <div id="pane-storico" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <button class="primary" id="updAll">↻ Aggiorna tutti</button>
+        <select id="histSort" title="Ordinamento">
+          <option value="recent">Più recenti</option>
+          <option value="change">Cambio di fase prima</option>
+          <option value="score">Punteggio più alto</option>
+          <option value="phase">Per fase</option>
+          <option value="sym">Per ticker</option>
+        </select>
+        <button id="expCsv">Esporta CSV</button>
+        <button id="expJson" title="File per ripristinare lo storico se il browser lo cancella">Backup</button>
+        <button class="file">Ripristina<input type="file" id="impJson" accept=".json"></button>
+        <button id="clrAll">Svuota</button>
+        <span class="info" id="updInfo"></span>
+      </div>
+      <div class="warn hidden" id="persistWarn">Il browser non consente di salvare lo storico (navigazione privata?): i dati restano solo finché la pagina è aperta.</div>
+      <div id="histBody"></div>
+    </div>
+  </div>
 
   <p class="foot">Strumento a scopo informativo e di studio, non è consulenza finanziaria. Gli indicatori sono ritardatari e il range si conferma solo a posteriori: il punteggio misura quanto i segnali sono coerenti tra loro, non la probabilità che il prezzo faccia una certa mossa. Verifica le regole su dati storici prima di usarle per decidere.</p>
 </div>
@@ -555,7 +598,7 @@ async function run(){
   $('#go').disabled=true;store.clear();const errs=[];
   for(let i=0;i<syms.length;i++){
     setStatus(`Scarico ${syms[i]} (${i+1}/${syms.length})…`);
-    try{const r=await fetchSeries(syms[i]);store.set(syms[i],{sym:syms[i],...r});}
+    try{const r=await fetchSeries(syms[i]);store.set(syms[i],{sym:syms[i],...r,src:'yahoo'});}
     catch(e){
       if(e.notFound){
         setStatus(`${syms[i]} non trovato, cerco simboli simili…`);
@@ -566,9 +609,10 @@ async function run(){
     }
   }
   $('#go').disabled=false;selected=null;refresh();
+  if(store.size){saveFromAnalyses();showTab('titolo');}
   if(errs.length)setStatusHTML(errs.join('<br>'),true);else setStatus('');
 }
-function loadLocal(sym,bars,name){store.clear();store.set(sym,{sym,bars,name,cur:''});selected=null;refresh();setStatus('');}
+function loadLocal(sym,bars,name){store.clear();store.set(sym,{sym,bars,name,cur:'',src:'local'});selected=null;refresh();setStatus('');showTab('titolo');}
 
 function refresh(){
   analyses=[...store.values()].map(x=>{try{return {sym:x.sym,name:x.name,cur:x.cur,res:analyze(x.bars,opts())};}catch(e){return {sym:x.sym,err:e.message};}});
@@ -657,7 +701,7 @@ function render(){
 }
 function bind(){document.querySelectorAll('tr.click').forEach(tr=>tr.addEventListener('click',()=>{selected=tr.dataset.sym;render();window.scrollTo({top:document.querySelector('.hero').offsetTop-20,behavior:'smooth'});}));}
 function cur(){const a=analyses.find(x=>x.sym===selected&&x.res);return a&&a.res;}
-function draw(){const r=cur(),cv=$('#cv');if(r&&cv)drawChart(cv,r,chartBars);}
+function draw(){const r=cur(),cv=$('#cv');if(r&&cv&&cv.clientWidth>50)drawChart(cv,r,chartBars);}
 window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(draw,120);});
 
 function drawChart(cv,r,K){
@@ -721,6 +765,153 @@ function drawChart(cv,r,K){
   g.fillStyle=COL.muted;g.textAlign='center';
   for(let j=0;j<6;j++){const i=s+Math.round((k-1)*j/5);g.fillText(new Date(bars[i].t*1000).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}),clamp(X(i),30,W-pR-20),Ht-8);}
 }
+
+// ================= STORICO =================
+const HK='rb_history_v1';
+let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='recent',updating=false,updMsg='',clrArm=false;
+const fmtD=ts=>new Date(ts).toLocaleDateString('it-IT');
+const fmtDT=ts=>new Date(ts).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function loadH(){try{const j=JSON.parse(localStorage.getItem(HK)||'null');if(j&&Array.isArray(j.items))H=j;}catch(e){persistOK=false;}}
+function saveH(){try{localStorage.setItem(HK,JSON.stringify(H));}catch(e){persistOK=false;}$('#persistWarn').classList.toggle('hidden',persistOK);}
+function snap(res){
+  return {at:Date.now(),d:res.bars[res.last].t,price:+res.c.toFixed(res.c<1?5:3),phaseKey:res.phase.key,phase:res.phase.label,badge:res.phase.badge,tone:res.phase.tone,
+    score:Math.round(res.phase.score),lat:Math.round(res.scores.lat),ent:Math.round(res.scores.ent),brk:res.scores.brk==null?null:Math.round(res.scores.brk),
+    pos:isFinite(res.pos)?Math.round(res.pos):null,adx:Math.round(res.adx[res.last])};
+}
+function saveSnapshot(sym,name,cur,res){
+  const s=snap(res);let e=H.items.find(x=>x.sym===sym);
+  if(!e){e={sym,name,cur,addedAt:s.at,last:s,prev:null,log:[s],err:null,n:1};H.items.push(e);}
+  else{
+    e.name=name||e.name;e.cur=cur||e.cur;e.err=null;e.n=(e.n||1)+1;
+    const l=e.last;
+    if(l.d===s.d&&l.phaseKey===s.phaseKey){e.last=s;e.log[e.log.length-1]=s;}   // stessa barra e stessa fase: aggiorna soltanto
+    else{e.prev=l;e.last=s;e.log.push(s);if(e.log.length>30)e.log.shift();}
+  }
+  saveH();
+}
+function saveFromAnalyses(){
+  for(const a of analyses){const st=store.get(a.sym);if(a.res&&st&&st.src==='yahoo')saveSnapshot(a.sym,a.name,a.cur,a.res);}
+  renderHist();
+}
+const changed=e=>e.prev&&e.prev.phaseKey!==e.last.phaseKey?1:0;
+const SORTS={
+  recent:(a,b)=>b.last.at-a.last.at,
+  change:(a,b)=>changed(b)-changed(a)||b.last.at-a.last.at,
+  score:(a,b)=>b.last.score-a.last.score,
+  phase:(a,b)=>a.last.phase.localeCompare(b.last.phase)||b.last.score-a.last.score,
+  sym:(a,b)=>a.sym.localeCompare(b.sym)
+};
+function renderHist(){
+  $('#cnt').textContent=H.items.length;
+  $('#persistWarn').classList.toggle('hidden',persistOK);
+  $('#updAll').disabled=updating||!H.items.length;$('#updAll').textContent=updating?'Aggiornamento…':'↻ Aggiorna tutti';
+  $('#clrAll').textContent=clrArm?'Confermi? Clicca ancora':'Svuota';
+  $('#updInfo').textContent=updating?updMsg:[updMsg,H.lastUpdate?'Ultimo aggiornamento: '+fmtDT(H.lastUpdate):''].filter(Boolean).join(' · ');
+  const box=$('#histBody');
+  if(!H.items.length){box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
+  const items=[...H.items].sort(SORTS[histSort]||SORTS.recent);
+  let h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
+  for(const e of items){
+    const l=e.last,p=e.prev,col=TONE[l.tone]||COL.muted,open=expanded.has(e.sym);
+    let v=`<span class="small">${(e.n||1)>1?'fase invariata':'prima analisi'}</span>`;
+    if(e.err)v=`<span style="color:var(--red)" title="${esc(e.err)}">errore aggiornamento</span>`;
+    else if(p){
+      const dl=l.score-p.score;
+      v=(p.phaseKey!==l.phaseKey?`<span class="chg" title="Fase precedente">da ${esc(p.phase)}</span>`:'<span class="small">fase invariata</span>')+` <span class="small">${dl>0?'+':''}${dl} pt</span>`;
+    }
+    h+=`<tr data-sym="${esc(e.sym)}"><td class="tog" data-act="tog">${open?'▾':'▸'}</td>
+      <td data-act="tog" style="cursor:pointer"><b>${esc(e.sym)}</b><div class="small">${esc(e.name||'')}</div></td>
+      <td><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
+      <td><b>${l.score}</b></td><td>${l.lat}</td><td>${l.ent}</td><td>${l.brk==null?'—':l.brk}</td>
+      <td class="nowrap">${fp(l.price)} ${esc(e.cur||'')}</td><td class="nowrap">${fmtD(l.d*1000)}<div class="small">analizzato ${fmtDT(l.at)}</div></td>
+      <td>${v}</td>
+      <td class="nowrap"><button class="mini" data-act="open" title="Apri nella scheda Titolo">Apri</button> <button class="mini" data-act="upd" title="Aggiorna questo titolo">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico">✕</button></td></tr>`;
+    if(open){
+      h+=`<tr class="sub"><td></td><td colspan="10"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div><table><thead><tr><th>Dato del</th><th>Fase</th><th>Punt.</th><th>Lat./Ent./Usc.</th><th>Prezzo</th><th>Analizzato</th></tr></thead><tbody>`+
+        [...e.log].reverse().map(x=>`<tr><td>${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${x.score}</td><td>${x.lat} / ${x.ent} / ${x.brk==null?'—':x.brk}</td><td>${fp(x.price)}</td><td>${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table></td></tr>`;
+    }
+  }
+  box.innerHTML=h+'</tbody></table></div>';
+}
+async function updateOne(sym){
+  const e=H.items.find(x=>x.sym===sym);if(!e)return false;
+  for(let t=0;t<2;t++){
+    try{const r=await fetchSeries(sym);saveSnapshot(sym,r.name,r.cur,analyze(r.bars,opts()));return true;}
+    catch(err){
+      e.err=err.message;
+      if(err.notFound||t===1)break;
+      await sleep(3000);                       // un secondo tentativo (limiti di richieste dei proxy)
+    }
+  }
+  saveH();return false;
+}
+async function updateAll(){
+  if(updating||!H.items.length)return;
+  updating=true;clrArm=false;let ok=0,ko=0;const list=H.items.map(x=>x.sym);
+  for(let i=0;i<list.length;i++){
+    updMsg=`Aggiorno ${list[i]} (${i+1}/${list.length})…`;renderHist();
+    (await updateOne(list[i]))?ok++:ko++;
+    await sleep(350);
+  }
+  H.lastUpdate=Date.now();saveH();updating=false;
+  updMsg=`Aggiornati ${ok} su ${list.length}${ko?` · ${ko} con errore (passa il mouse su "errore aggiornamento")`:''}`;
+  renderHist();
+}
+async function updateRow(sym){
+  if(updating)return;updating=true;updMsg=`Aggiorno ${sym}…`;renderHist();
+  const ok=await updateOne(sym);updating=false;updMsg=ok?`${sym} aggiornato`:`${sym}: aggiornamento non riuscito`;renderHist();
+}
+function dl(text,name,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+}
+function exportCsv(){
+  if(!H.items.length)return;
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
+  const rows=[['Ticker','Nome','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Fase precedente','Analizzato il']]
+   .concat(H.items.map(e=>[e.sym,e.name,e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
+  dl('﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'storico-scanner.csv','text/csv;charset=utf-8');
+}
+function importJson(file){
+  file.text().then(t=>{
+    try{
+      const j=JSON.parse(t);if(!j||!Array.isArray(j.items))throw new Error('file non valido');
+      let add=0,upd=0;
+      for(const it of j.items){
+        if(!it||!it.sym||!it.last||!Array.isArray(it.log))continue;
+        const cur=H.items.find(x=>x.sym===it.sym);
+        if(!cur){H.items.push(it);add++;}else if(it.last.at>cur.last.at){H.items[H.items.indexOf(cur)]=it;upd++;}
+      }
+      saveH();updMsg=`Ripristino: ${add} titoli aggiunti, ${upd} aggiornati`;renderHist();
+    }catch(e){updMsg='Ripristino non riuscito: '+e.message;renderHist();}
+  });
+}
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $('#pane-titolo').classList.toggle('hidden',t!=='titolo');$('#pane-storico').classList.toggle('hidden',t!=='storico');
+  if(t==='titolo')draw();else renderHist();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+$('#updAll').addEventListener('click',updateAll);
+$('#histSort').addEventListener('change',e=>{histSort=e.target.value;renderHist();});
+$('#expCsv').addEventListener('click',exportCsv);
+$('#expJson').addEventListener('click',()=>{if(H.items.length)dl(JSON.stringify(H),'storico-scanner-backup.json','application/json');});
+$('#impJson').addEventListener('change',e=>{const f=e.target.files[0];if(f)importJson(f);e.target.value='';});
+$('#clrAll').addEventListener('click',()=>{
+  if(!H.items.length)return;
+  if(!clrArm){clrArm=true;renderHist();setTimeout(()=>{if(clrArm){clrArm=false;renderHist();}},4000);return;}
+  clrArm=false;H.items=[];H.lastUpdate=null;updMsg='';saveH();renderHist();
+});
+$('#histBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const sym=b.closest('tr').dataset.sym,act=b.dataset.act;
+  if(act==='tog'){expanded.has(sym)?expanded.delete(sym):expanded.add(sym);renderHist();}
+  else if(act==='open'){$('#sym').value=sym;showTab('titolo');run();}
+  else if(act==='upd')updateRow(sym);
+  else if(act==='del'){H.items=H.items.filter(x=>x.sym!==sym);expanded.delete(sym);saveH();renderHist();}
+});
+loadH();renderHist();
 </script>
 </body>
 </html>
