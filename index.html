@@ -109,7 +109,7 @@ tr.sel{background:var(--panel2)}
         <label>Volume breakout (× media 20g)<input type="number" id="volMult" value="1.5" min="1" max="4" step="0.1"></label>
         <label>Proxy CORS personale (opzionale)<input type="text" id="proxy" placeholder="https://tuo-worker.workers.dev/?url=" title="Se il tuo proxy vuole l'URL in un punto diverso, usa il segnaposto {url}" style="min-width:0"></label>
       </div>
-      <p class="sub" style="margin:10px 0 0;font-size:12px">I dati arrivano da Yahoo Finance (giornaliero, 2 anni) tramite proxy pubblici, che possono essere lenti, bloccati o richiedere una chiave. Per ETF e titoli europei usa il suffisso di borsa (es. SCWX.MI, VWCE.DE, ENI.MI). Se il download fallisce, scarica il CSV storico da Yahoo/Stooq/Investing e usa "Carica CSV" (colonne Date, Open, High, Low, Close, Volume).</p>
+      <p class="sub" style="margin:10px 0 0;font-size:12px">I dati arrivano da Yahoo Finance (giornaliero, 2 anni) tramite proxy pubblici (r.jina.ai, allorigins), che possono essere lenti, bloccati o cambiare condizioni senza preavviso. Per ETF e titoli europei usa il suffisso di borsa (es. SCWX.MI, VWCE.DE, ENI.MI). Se il download fallisce, scarica il CSV storico da Yahoo/Stooq/Investing e usa "Carica CSV" (colonne Date, Open, High, Low, Close, Volume).</p>
       <details class="adv" style="margin-top:8px"><summary>Proxy personale gratuito (Cloudflare Worker)</summary>
         <p class="sub" style="margin:8px 0;font-size:12px">È la soluzione più stabile. Su dash.cloudflare.com crea un Worker, incolla questo codice, pubblicalo e inserisci nel campo qui sopra l'indirizzo del Worker seguito da <code>?url=</code>. Funziona solo per Yahoo Finance e viene ricordato dal browser.</p>
         <pre class="code" id="workerCode"></pre></details>
@@ -497,30 +497,34 @@ $('#proxy').addEventListener('change',()=>{try{localStorage.setItem('rb_proxy',$
 function setStatus(t,err){const s=$('#status');s.textContent=t;s.className='status'+(err?' err':'');}
 function opts(){return {win:$('#win').value==='auto'?'auto':+$('#win').value,adxLow:+$('#adxLow').value||20,brkATR:+$('#brkATR').value||0.5,volMult:+$('#volMult').value||1.5};}
 
-async function fetchT(url,ms=8000){
+async function fetchT(url,ms=8000,headers){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
-  try{const r=await fetch(url,{signal:ac.signal});return {status:r.status,text:await r.text()};}
+  try{const r=await fetch(url,{signal:ac.signal,headers});return {status:r.status,text:await r.text()};}
   finally{clearTimeout(t);}
 }
 // Yahoo non invia header CORS: dal browser serve sempre un proxy. Si provano in sequenza.
 function proxyList(target){
   const e=encodeURIComponent(target),list=[];
   const c=$('#proxy').value.trim();
-  if(c){let h='proxy personale';try{h=new URL(c.replace('{url}','x')).hostname;}catch(_){}list.push([h,c.includes('{url}')?c.replace('{url}',e):c+e]);}
-  list.push(['allorigins','https://api.allorigins.win/raw?url='+e],['codetabs','https://api.codetabs.com/v1/proxy/?quest='+e],['corsproxy.io','https://corsproxy.io/?url='+e]);
+  if(c){let h='proxy personale';try{h=new URL(c.replace('{url}','x')).hostname;}catch(_){}list.push({name:h,url:c.includes('{url}')?c.replace('{url}',e):c+e,ms:15000});}
+  // Jina Reader: veloce, con CORS aperto; restituisce il JSON di Yahoo dentro data.content
+  list.push({name:'r.jina.ai',url:'https://r.jina.ai/'+target,headers:{Accept:'application/json'},unwrap:j=>JSON.parse(j.data.content),ms:15000});
+  // allorigins: spesso lento (fino a ~20s) ma a volte funziona quando gli altri no
+  list.push({name:'allorigins',url:'https://api.allorigins.win/raw?url='+e,ms:25000});
   return list;
 }
 async function viaProxies(target,valid){
   const errs=[];
-  for(const [name,u] of proxyList(target)){
+  for(const p of proxyList(target)){
     try{
-      const {status,text}=await fetchT(u);
-      let j;try{j=JSON.parse(text);}catch(_){errs.push(name+': risposta non valida (HTTP '+status+')');continue;}
+      const {status,text}=await fetchT(p.url,p.ms,p.headers);
+      let j;
+      try{j=JSON.parse(text);if(p.unwrap)j=p.unwrap(j);}catch(_){errs.push(p.name+': risposta non valida (HTTP '+status+')');continue;}
       if(valid(j))return j;
-      errs.push(name+': risposta inattesa (HTTP '+status+')');
-    }catch(e){errs.push(name+': '+(e.name==='AbortError'?'timeout':'bloccato o non raggiungibile'));}
+      errs.push(p.name+': risposta inattesa (HTTP '+status+')');
+    }catch(e){errs.push(p.name+': '+(e.name==='AbortError'?'timeout':'bloccato o non raggiungibile'));}
   }
-  throw new Error('nessun proxy ha risposto ('+errs.join('; ')+'). Riprova, imposta un proxy tuo nei parametri avanzati oppure usa "Carica CSV".');
+  throw new Error('nessun proxy ha risposto ('+errs.join('; ')+'). Riprova tra poco, imposta un proxy tuo nei parametri avanzati oppure usa "Carica CSV".');
 }
 async function fetchSeries(sym){
   const y='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=2y&interval=1d&includePrePost=false';
