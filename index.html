@@ -7,6 +7,7 @@
 <style>
 :root{
   --bg:#0a1628; --panel:#111f36; --panel2:#172a45; --line:#25395a; --text:#e8edf5; --muted:#8fa3c0;
+  color-scheme:dark;
   --gold:#d4a84b; --green:#3fb68b; --red:#e5624f; --blue:#5aa2ff; --orange:#f0a04b;
 }
 *{box-sizing:border-box}
@@ -25,7 +26,8 @@ button{cursor:pointer}
 button.primary{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:600}
 button:hover{filter:brightness(1.1)}
 button:disabled{opacity:.5;cursor:wait}
-.file{position:relative;overflow:hidden}
+.file{position:relative;overflow:hidden;display:inline-block;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;line-height:1.5}
+.file:hover{filter:brightness(1.1)}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 details.adv{margin-top:12px}
 details.adv summary{cursor:pointer;color:var(--muted)}
@@ -86,6 +88,7 @@ tr.sel{background:var(--panel2)}
 .empty{color:var(--muted);padding:28px;text-align:center}
 tr.sub td{background:#0d1a2e}
 .hist td{vertical-align:middle}
+.cmp th,.cmp td{white-space:nowrap}
 .small{font-size:11px;color:var(--muted)}
 .tog{cursor:pointer;color:var(--muted);width:22px;user-select:none}
 .warn{color:var(--orange);font-size:12px;margin:0 0 10px}
@@ -111,7 +114,7 @@ tr.sub td{background:#0d1a2e}
         <option value="enter">Demo: trend che entra in range</option>
         <option value="trend">Demo: trend rialzista</option>
       </select>
-      <button class="file">Carica CSV<input type="file" id="csv" accept=".csv,.txt"></button>
+      <label class="file" title="Carica un CSV storico (Date, Open, High, Low, Close, Volume)">Carica CSV<input type="file" id="csv" accept=".csv,.txt"></label>
     </div>
     <details class="adv">
       <summary>Parametri avanzati e fonte dati</summary>
@@ -153,7 +156,7 @@ tr.sub td{background:#0d1a2e}
         </select>
         <button id="expCsv">Esporta CSV</button>
         <button id="expJson" title="File per ripristinare lo storico se il browser lo cancella">Backup</button>
-        <button class="file">Ripristina<input type="file" id="impJson" accept=".json"></button>
+        <label class="file" title="Ripristina da un file di backup">Ripristina<input type="file" id="impJson" accept=".json"></label>
         <button id="clrAll">Svuota</button>
         <span class="info" id="updInfo"></span>
       </div>
@@ -174,6 +177,15 @@ const median=a=>{const s=[...a].sort((x,y)=>x-y);const m=s.length>>1;return s.le
 const nf=(x,d=2)=>isFinite(x)?x.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const fp=x=>nf(x,Math.abs(x)<1?4:2);
 
+// Pulizia: scarta barre non valide, ordina per data e tiene una sola barra per giorno (l'ultima)
+function cleanBars(bars){
+  const ok=bars.filter(b=>b&&[b.t,b.h,b.l,b.c].every(x=>typeof x==='number'&&isFinite(x))&&b.h>=b.l)
+    .map(b=>({t:b.t,o:isFinite(b.o)?b.o:b.c,h:b.h,l:b.l,c:b.c,v:isFinite(b.v)?b.v:0}));
+  ok.sort((a,b)=>a.t-b.t);
+  const out=[];
+  for(const b of ok){const p=out[out.length-1];if(p&&Math.floor(p.t/86400)===Math.floor(b.t/86400))out[out.length-1]=b;else out.push(b);}
+  return out;
+}
 function sma(a,n){const o=new Array(a.length).fill(NaN);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];if(i>=n-1)o[i]=s/n;}return o;}
 function rollStd(a,n){const o=new Array(a.length).fill(NaN);for(let i=n-1;i<a.length;i++){let m=0;for(let j=i-n+1;j<=i;j++)m+=a[j];m/=n;let v=0;for(let j=i-n+1;j<=i;j++)v+=(a[j]-m)**2;o[i]=Math.sqrt(v/n);}return o;}
 
@@ -273,14 +285,16 @@ function weeklyContext(bars){
 
 function analyze(bars,opt){
   const o=Object.assign({adxLow:20,brkATR:0.5,volMult:1.5,win:'auto',minQ:55},opt||{});
+  bars=cleanBars(bars);
   const n=bars.length;
-  if(n<100)throw new Error('Servono almeno 100 barre giornaliere (ne ho '+n+').');
+  if(n<100)throw new Error('Servono almeno 100 barre giornaliere valide (ne ho '+n+').');
   const d={opt:o,O:bars.map(b=>b.o),H:bars.map(b=>b.h),L:bars.map(b=>b.l),C:bars.map(b=>b.c),V:bars.map(b=>b.v)};
   const {H,L,C,V}=d;
   const {atr,adx,pdi,mdi}=adxCalc(H,L,C,14);d.atr=atr;
   const rsi=rsiCalc(C,14),s20=sma(C,20),s50=sma(C,50),sd=rollStd(C,20),vol20=sma(V,20);
   const bbw=sd.map((s,i)=>isFinite(s)&&s20[i]?4*s/s20[i]:NaN);
   const last=n-1,A=atr[last],c=C[last];
+  if(!(A>0)||!isFinite(c))throw new Error('Prezzi troppo piatti o dati non validi (ATR nullo): impossibile calcolare gli indicatori.');
 
   // --- range di riferimento: il più recente valido che termina 1..10 barre fa
   let ref=null;
@@ -509,9 +523,9 @@ function parseCSV(text){
     const v=iV>=0?num(p[iV]):0;
     if(isFinite(t)&&isFinite(h)&&isFinite(l)&&isFinite(c)&&h>=l)out.push({t,o,h,l,c,v:isFinite(v)?v:0});
   }
-  out.sort((a,b)=>a.t-b.t);
-  if(out.length<100)throw new Error('Righe valide insufficienti ('+out.length+'). Controlla le colonne e il separatore.');
-  return out;
+  const clean=cleanBars(out);
+  if(clean.length<100)throw new Error('Righe valide insufficienti ('+clean.length+'). Controlla le colonne e il separatore.');
+  return clean;
 }
 // ENGINE END
 
@@ -579,8 +593,9 @@ async function fetchSeries(sym){
     if([q.high[i],q.low[i],q.close[i]].some(x=>x==null||!isFinite(x)))continue;
     bars.push({t:ts[i],o:q.open[i]??q.close[i],h:q.high[i],l:q.low[i],c:q.close[i],v:q.volume[i]||0});
   }
-  if(bars.length<100)throw new Error('storico troppo corto ('+bars.length+' barre, ne servono almeno 100)');
-  return {bars,name:res.meta.shortName||res.meta.longName||sym,cur:res.meta.currency||''};
+  const clean=cleanBars(bars);
+  if(clean.length<100)throw new Error('storico troppo corto ('+clean.length+' barre, ne servono almeno 100)');
+  return {bars:clean,name:res.meta.shortName||res.meta.longName||sym,cur:res.meta.currency||''};
 }
 async function suggest(sym){
   try{
@@ -593,6 +608,7 @@ function setStatusHTML(h,err){const s=$('#status');s.innerHTML=h;s.className='st
 $('#status').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){$('#sym').value=b.dataset.pick;run();}});
 
 async function run(){
+  if($('#go').disabled)return;   // analisi già in corso: ignora Invio/clic ripetuti
   const syms=[...new Set($('#sym').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
   if(!syms.length)return;
   $('#go').disabled=true;store.clear();const errs=[];
@@ -650,12 +666,12 @@ function render(){
   const ok=analyses.filter(a=>a.res);
   let html='';
   if(analyses.length>1){
-    html+=`<div class="card" style="margin-bottom:14px"><table><thead><tr><th>Ticker</th><th>Prezzo</th><th>Fase</th><th>Punteggio fase</th><th>Laterale</th><th>Entrata</th><th>Uscita</th><th>Posizione nel range</th></tr></thead><tbody>`+
+    html+=`<div class="card" style="margin-bottom:14px"><div style="overflow-x:auto"><table class="cmp"><thead><tr><th>Ticker</th><th>Prezzo</th><th>Fase</th><th>Punteggio fase</th><th>Laterale</th><th>Entrata</th><th>Uscita</th><th>Posizione nel range</th></tr></thead><tbody>`+
     analyses.map(a=>{
       if(!a.res)return `<tr><td>${esc(a.sym)}</td><td colspan="7" style="color:var(--red)">${esc(a.err)}</td></tr>`;
       const r=a.res,col=TONE[r.phase.tone];
       return `<tr class="click${selected===a.sym||(!selected&&a===ok[0])?' sel':''}" data-sym="${esc(a.sym)}"><td><b>${esc(a.sym)}</b></td><td>${fp(r.c)}</td><td><span class="dot" style="background:${col}"></span>${esc(r.phase.label)}</td><td><b>${nf(r.phase.score,0)}</b></td><td>${nf(r.scores.lat,0)}</td><td>${nf(r.scores.ent,0)}</td><td>${r.scores.brk==null?'—':nf(r.scores.brk,0)}</td><td>${!isFinite(r.pos)?'—':r.pos>100?'sopra il range':r.pos<0?'sotto il range':nf(r.pos,0)+'%'}</td></tr>`;
-    }).join('')+`</tbody></table></div>`;
+    }).join('')+`</tbody></table></div></div>`;
   }
   const a=analyses.find(x=>x.sym===selected&&x.res)||ok[0];
   if(!a){out.innerHTML=html+`<div class="card" style="color:var(--red)">${esc(analyses[0].err||'Errore')}</div>`;bind();return;}
@@ -691,8 +707,8 @@ function render(){
     <select id="K"><option value="70">Ultime 70 barre</option><option value="140">Ultime 140 barre</option><option value="250">Ultime 250 barre</option></select></div>
     <canvas id="cv"></canvas></div>`;
 
-  html+=`<div class="card" style="margin-top:14px"><b>Indicatori</b><table style="margin-top:6px"><thead><tr><th>Indicatore</th><th>Valore</th><th>Lettura</th></tr></thead><tbody>`+
-    r.rows.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.v)}</td><td class="t-${x.r.t}">${esc(x.r.txt)}</td></tr>`).join('')+`</tbody></table>`+
+  html+=`<div class="card" style="margin-top:14px"><b>Indicatori</b><div style="overflow-x:auto"><table style="margin-top:6px"><thead><tr><th>Indicatore</th><th>Valore</th><th>Lettura</th></tr></thead><tbody>`+
+    r.rows.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.v)}</td><td class="t-${x.r.t}">${esc(x.r.txt)}</td></tr>`).join('')+`</tbody></table></div>`+
     r.notes.map(n=>`<div class="note">${esc(n)}</div>`).join('')+`</div>`;
 
   out.innerHTML=html;
@@ -763,7 +779,7 @@ function drawChart(cv,r,K){
   line(pdi,'rgba(63,182,139,.75)',1,yA,hA,0,am);line(mdi,'rgba(229,98,79,.75)',1,yA,hA,0,am);line(adx,COL.gold,1.8,yA,hA,0,am);
   // date
   g.fillStyle=COL.muted;g.textAlign='center';
-  for(let j=0;j<6;j++){const i=s+Math.round((k-1)*j/5);g.fillText(new Date(bars[i].t*1000).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}),clamp(X(i),30,W-pR-20),Ht-8);}
+  const nt=W<520?4:6;for(let j=0;j<nt;j++){const i=s+Math.round((k-1)*j/(nt-1));g.fillText(new Date(bars[i].t*1000).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}),clamp(X(i),30,W-pR-20),Ht-8);}
 }
 
 // ================= STORICO =================
@@ -772,7 +788,25 @@ let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='rec
 const fmtD=ts=>new Date(ts).toLocaleDateString('it-IT');
 const fmtDT=ts=>new Date(ts).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function loadH(){try{const j=JSON.parse(localStorage.getItem(HK)||'null');if(j&&Array.isArray(j.items))H=j;}catch(e){persistOK=false;}}
+const num=x=>x==null||x===''?null:Number.isFinite(+x)?+x:null;
+function cleanSnap(s){
+  if(!s||typeof s!=='object')return null;
+  const d=num(s.d),at=num(s.at),price=num(s.price);if(d==null||at==null||price==null)return null;
+  return {at,d,price,phaseKey:String(s.phaseKey||''),phase:String(s.phase||'').slice(0,80),badge:String(s.badge||'').slice(0,120),tone:String(s.tone||'muted'),
+    score:Math.round(num(s.score)??0),lat:Math.round(num(s.lat)??0),ent:Math.round(num(s.ent)??0),brk:num(s.brk)==null?null:Math.round(num(s.brk)),pos:num(s.pos)==null?null:Math.round(num(s.pos)),adx:Math.round(num(s.adx)??0)};
+}
+function cleanItem(it){
+  if(!it||typeof it.sym!=='string')return null;
+  const last=cleanSnap(it.last);if(!last)return null;
+  const log=(Array.isArray(it.log)?it.log:[]).map(cleanSnap).filter(Boolean);if(!log.length)log.push(last);
+  return {sym:it.sym.slice(0,30),name:String(it.name||'').slice(0,120),cur:String(it.cur||'').slice(0,10),addedAt:num(it.addedAt)??last.at,last,prev:cleanSnap(it.prev),log:log.slice(-30),err:it.err?String(it.err).slice(0,300):null,n:num(it.n)||1};
+}
+function loadH(){
+  try{
+    const j=JSON.parse(localStorage.getItem(HK)||'null');
+    if(j&&Array.isArray(j.items)){H={items:j.items.map(cleanItem).filter(Boolean),lastUpdate:num(j.lastUpdate)};}
+  }catch(e){persistOK=false;}
+}
 function saveH(){try{localStorage.setItem(HK,JSON.stringify(H));}catch(e){persistOK=false;}$('#persistWarn').classList.toggle('hidden',persistOK);}
 function snap(res){
   return {at:Date.now(),d:res.bars[res.last].t,price:+res.c.toFixed(res.c<1?5:3),phaseKey:res.phase.key,phase:res.phase.label,badge:res.phase.badge,tone:res.phase.tone,
@@ -795,6 +829,9 @@ function saveFromAnalyses(){
   renderHist();
 }
 const changed=e=>e.prev&&e.prev.phaseKey!==e.last.phaseKey?1:0;
+// punteggi colorati: il totale col colore della fase (con barra), i tre parziali col proprio colore; sotto 40 sono attenuati
+const scC=(v,col)=>v==null?'<span class="small">—</span>':`<b style="color:${col};opacity:${v>=40?1:.55}">${v}</b>`;
+const scBig=(v,col)=>`<div style="min-width:46px"><b style="color:${col};font-size:15px">${v}</b><div class="bar" style="margin-top:3px"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div></div>`;
 const SORTS={
   recent:(a,b)=>b.last.at-a.last.at,
   change:(a,b)=>changed(b)-changed(a)||b.last.at-a.last.at,
@@ -821,15 +858,15 @@ function renderHist(){
       v=(p.phaseKey!==l.phaseKey?`<span class="chg" title="Fase precedente">da ${esc(p.phase)}</span>`:'<span class="small">fase invariata</span>')+` <span class="small">${dl>0?'+':''}${dl} pt</span>`;
     }
     h+=`<tr data-sym="${esc(e.sym)}"><td class="tog" data-act="tog">${open?'▾':'▸'}</td>
-      <td data-act="tog" style="cursor:pointer"><b>${esc(e.sym)}</b><div class="small">${esc(e.name||'')}</div></td>
+      <td data-act="tog" style="cursor:pointer"><b>${esc(e.sym)}</b><div class="small nowrap">${esc(e.name||'')}</div></td>
       <td><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
-      <td><b>${l.score}</b></td><td>${l.lat}</td><td>${l.ent}</td><td>${l.brk==null?'—':l.brk}</td>
+      <td>${scBig(l.score,col)}</td><td>${scC(l.lat,COL.gold)}</td><td>${scC(l.ent,COL.blue)}</td><td>${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</td>
       <td class="nowrap">${fp(l.price)} ${esc(e.cur||'')}</td><td class="nowrap">${fmtD(l.d*1000)}<div class="small">analizzato ${fmtDT(l.at)}</div></td>
       <td>${v}</td>
       <td class="nowrap"><button class="mini" data-act="open" title="Apri nella scheda Titolo">Apri</button> <button class="mini" data-act="upd" title="Aggiorna questo titolo">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico">✕</button></td></tr>`;
     if(open){
       h+=`<tr class="sub"><td></td><td colspan="10"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div><table><thead><tr><th>Dato del</th><th>Fase</th><th>Punt.</th><th>Lat./Ent./Usc.</th><th>Prezzo</th><th>Analizzato</th></tr></thead><tbody>`+
-        [...e.log].reverse().map(x=>`<tr><td>${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${x.score}</td><td>${x.lat} / ${x.ent} / ${x.brk==null?'—':x.brk}</td><td>${fp(x.price)}</td><td>${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table></td></tr>`;
+        [...e.log].reverse().map(x=>`<tr><td>${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${scC(x.score,TONE[x.tone]||COL.muted)}</td><td>${scC(x.lat,COL.gold)} / ${scC(x.ent,COL.blue)} / ${scC(x.brk,x.tone==='down'?COL.red:COL.green)}</td><td>${fp(x.price)}</td><td>${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table></td></tr>`;
     }
   }
   box.innerHTML=h+'</tbody></table></div>';
@@ -878,8 +915,8 @@ function importJson(file){
     try{
       const j=JSON.parse(t);if(!j||!Array.isArray(j.items))throw new Error('file non valido');
       let add=0,upd=0;
-      for(const it of j.items){
-        if(!it||!it.sym||!it.last||!Array.isArray(it.log))continue;
+      for(const raw of j.items){
+        const it=cleanItem(raw);if(!it)continue;
         const cur=H.items.find(x=>x.sym===it.sym);
         if(!cur){H.items.push(it);add++;}else if(it.last.at>cur.last.at){H.items[H.items.indexOf(cur)]=it;upd++;}
       }
@@ -888,7 +925,7 @@ function importJson(file){
   });
 }
 function showTab(t){
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',String(b.dataset.tab===t));});
   $('#pane-titolo').classList.toggle('hidden',t!=='titolo');$('#pane-storico').classList.toggle('hidden',t!=='storico');
   if(t==='titolo')draw();else renderHist();
 }
