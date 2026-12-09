@@ -90,6 +90,13 @@ tr.sub td{background:#0d1a2e}
 .hist td{vertical-align:middle}
 .cmp th,.cmp td{white-space:nowrap}
 .small{font-size:11px;color:var(--muted)}
+.typebar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tf{padding:3px 11px;font-size:12px;border-radius:99px;color:var(--muted);white-space:nowrap}
+.tf.on{color:var(--gold);border-color:var(--gold);background:rgba(212,168,75,.12)}
+.tf small{margin-left:5px;color:var(--muted)}
+select.typesel{padding:3px 6px;font-size:12px;min-width:112px}
+select.typesel.unset{color:var(--muted)}
+tr.grp td{background:#0d1a2e;color:var(--gold);font-weight:600;font-size:12px;letter-spacing:.3px;padding:6px 8px}
 .tog{cursor:pointer;color:var(--muted);width:22px;user-select:none}
 .warn{color:var(--orange);font-size:12px;margin:0 0 10px}
 .nowrap{white-space:nowrap}
@@ -150,6 +157,7 @@ tr.sub td{background:#0d1a2e}
           <option value="change">Cambio di fase prima</option>
           <option value="score">Punteggio più alto</option>
           <option value="phase">Per fase</option>
+          <option value="type">Per tipologia</option>
           <option value="sym">Per ticker</option>
         </select>
         <select id="histDir" title="Filtra per direzione (fasi con direzione: breakout, test del bordo, trend in corso)">
@@ -166,6 +174,7 @@ tr.sub td{background:#0d1a2e}
         <span class="info" id="updInfo"></span>
       </div>
       <div class="warn hidden" id="persistWarn">Il browser non consente di salvare lo storico (navigazione privata?): i dati restano solo finché la pagina è aperta.</div>
+      <div class="typebar" id="typeBar" role="group" aria-label="Filtra per tipologia"></div>
       <div id="histBody"></div>
     </div>
   </div>
@@ -791,7 +800,9 @@ function drawChart(cv,r,K){
 
 // ================= STORICO =================
 const HK='rb_history_v1';
-let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='recent',histDir='all',updating=false,updMsg='',clrArm=false;
+const TYPES=['Stocks','Commodities','Currencies','Indices','Crypto'];
+const cleanType=t=>TYPES.includes(t)?t:'';
+let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='recent',histDir='all',typeF='all',updating=false,updMsg='',clrArm=false;
 const fmtD=ts=>new Date(ts).toLocaleDateString('it-IT');
 const fmtDT=ts=>new Date(ts).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -806,7 +817,7 @@ function cleanItem(it){
   if(!it||typeof it.sym!=='string')return null;
   const last=cleanSnap(it.last);if(!last)return null;
   const log=(Array.isArray(it.log)?it.log:[]).map(cleanSnap).filter(Boolean);if(!log.length)log.push(last);
-  return {sym:it.sym.slice(0,30),name:String(it.name||'').slice(0,120),cur:String(it.cur||'').slice(0,10),addedAt:num(it.addedAt)??last.at,last,prev:cleanSnap(it.prev),log:log.slice(-30),err:it.err?String(it.err).slice(0,300):null,n:num(it.n)||1};
+  return {sym:it.sym.slice(0,30),name:String(it.name||'').slice(0,120),type:cleanType(it.type),cur:String(it.cur||'').slice(0,10),addedAt:num(it.addedAt)??last.at,last,prev:cleanSnap(it.prev),log:log.slice(-30),err:it.err?String(it.err).slice(0,300):null,n:num(it.n)||1};
 }
 // ---- Salvataggio: IndexedDB (quota ampia) con ripiego su localStorage (≈5 MB condivisi con gli altri strumenti dello stesso sito)
 const withTimeout=(pr,ms,msg)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg||'timeout')),ms))]);
@@ -825,7 +836,9 @@ function mergeItems(target,list){
   for(const raw of list){
     const it=cleanItem(raw);if(!it)continue;
     const cur=target.find(x=>x.sym===it.sym);
-    if(!cur){target.push(it);add++;}else if(it.last.at>cur.last.at){target[target.indexOf(cur)]=it;upd++;}
+    if(!cur){target.push(it);add++;}
+    else if(it.last.at>cur.last.at){if(!it.type)it.type=cur.type;target[target.indexOf(cur)]=it;upd++;}
+    else if(!cur.type&&it.type)cur.type=it.type;
   }
   return {add,upd};
 }
@@ -867,7 +880,7 @@ function snap(res){
 }
 function saveSnapshot(sym,name,cur,res){
   const s=snap(res);let e=H.items.find(x=>x.sym===sym);
-  if(!e){e={sym,name,cur,addedAt:s.at,last:s,prev:null,log:[s],err:null,n:1};H.items.push(e);}
+  if(!e){e={sym,name,type:'',cur,addedAt:s.at,last:s,prev:null,log:[s],err:null,n:1};H.items.push(e);}
   else{
     e.name=name||e.name;e.cur=cur||e.cur;e.err=null;e.n=(e.n||1)+1;
     const l=e.last;
@@ -889,44 +902,59 @@ const SORTS={
   change:(a,b)=>changed(b)-changed(a)||b.last.at-a.last.at,
   score:(a,b)=>b.last.score-a.last.score,
   phase:(a,b)=>a.last.phase.localeCompare(b.last.phase)||b.last.score-a.last.score,
+  type:(a,b)=>typeRank(a)-typeRank(b)||b.last.score-a.last.score,
   sym:(a,b)=>a.sym.localeCompare(b.sym)
 };
+const typeRank=e=>e.type?TYPES.indexOf(e.type):99;
 // Direzione di una fase: +1 rialzista, −1 ribassista, 0 senza direzione (laterale, entrata nel range, falsi breakout, fase indefinita)
 const DIRS={brkUp:1,testUp:1,trendUp:1,brkDn:-1,testDn:-1,trendDn:-1};
 const dirOf=s=>DIRS[s.phaseKey]||0;
 const DIRF={all:()=>true,up:s=>dirOf(s)===1,down:s=>dirOf(s)===-1,none:s=>dirOf(s)===0};
+const typeCell=e=>`<select class="typesel${e.type?'':' unset'}" data-sym="${esc(e.sym)}" title="Tipologia (la assegni tu)" aria-label="Tipologia di ${esc(e.sym)}"><option value="">—</option>${TYPES.map(t=>`<option value="${t}"${e.type===t?' selected':''}>${t}</option>`).join('')}</select>`;
+const typeMatch=(e,k)=>k==='all'||(k==='none'?!e.type:e.type===k);
+function rowHtml(e){
+  const l=e.last,p=e.prev,col=TONE[l.tone]||COL.muted,open=expanded.has(e.sym);
+  let v=`<span class="small">${(e.n||1)>1?'fase invariata':'prima analisi'}</span>`;
+  if(e.err)v=`<span style="color:var(--red)" title="${esc(e.err)}">errore aggiornamento</span>`;
+  else if(p){
+    const dl=l.score-p.score;
+    v=(p.phaseKey!==l.phaseKey?`<span class="chg" title="Fase precedente">da ${esc(p.phase)}</span>`:'<span class="small">fase invariata</span>')+` <span class="small">${dl>0?'+':''}${dl} pt</span>`;
+  }
+  let h=`<tr data-sym="${esc(e.sym)}"><td class="tog" data-act="tog">${open?'▾':'▸'}</td>
+      <td data-act="tog" style="cursor:pointer"><b>${esc(e.sym)}</b><div class="small nowrap">${esc(e.name||'')}</div></td>
+      <td>${typeCell(e)}</td>
+      <td><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
+      <td>${scBig(l.score,col)}</td><td>${scC(l.lat,COL.gold)}</td><td>${scC(l.ent,COL.blue)}</td><td>${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</td>
+      <td class="nowrap">${fp(l.price)} ${esc(e.cur||'')}</td><td class="nowrap">${fmtD(l.d*1000)}<div class="small">analizzato ${fmtDT(l.at)}</div></td>
+      <td>${v}</td>
+      <td class="nowrap"><button class="mini" data-act="open" title="Apri nella scheda Titolo">Apri</button> <button class="mini" data-act="upd" title="Aggiorna questo titolo">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico">✕</button></td></tr>`;
+  if(open){
+    h+=`<tr class="sub"><td></td><td colspan="11"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div><table><thead><tr><th>Dato del</th><th>Fase</th><th>Punt.</th><th>Lat./Ent./Usc.</th><th>Prezzo</th><th>Analizzato</th></tr></thead><tbody>`+
+      [...e.log].reverse().map(x=>`<tr><td>${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${scC(x.score,TONE[x.tone]||COL.muted)}</td><td>${scC(x.lat,COL.gold)} / ${scC(x.ent,COL.blue)} / ${scC(x.brk,x.tone==='down'?COL.red:COL.green)}</td><td>${fp(x.price)}</td><td>${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table></td></tr>`;
+  }
+  return h;
+}
 function renderHist(){
   $('#cnt').textContent=H.items.length;
   updateWarn();
   $('#updAll').disabled=updating||!H.items.length;$('#updAll').textContent=updating?'Aggiornamento…':'↻ Aggiorna tutti';
   $('#clrAll').textContent=clrArm?'Confermi? Clicca ancora':'Svuota';
   $('#updInfo').textContent=updating?updMsg:[updMsg,H.lastUpdate?'Ultimo aggiornamento: '+fmtDT(H.lastUpdate):''].filter(Boolean).join(' · ');
-  const box=$('#histBody');
-  if(!H.items.length){$('#fCnt').textContent='';box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
-  const shown=H.items.filter(e=>DIRF[histDir](e.last));
-  $('#fCnt').textContent=histDir==='all'?'':shown.length+' di '+H.items.length;
-  if(!shown.length){box.innerHTML='<div class="empty">Nessun titolo corrisponde al filtro selezionato.</div>';return;}
+  const box=$('#histBody'),bar=$('#typeBar');
+  if(!H.items.length){bar.innerHTML='';$('#fCnt').textContent='';box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
+  // barra delle tipologie, con il numero di titoli per ciascuna
+  const tfs=[['all','Tutti'],...TYPES.map(t=>[t,t]),['none','Non assegnati']];
+  bar.innerHTML=tfs.map(([k,lb])=>`<button class="tf${typeF===k?' on':''}" data-tf="${k}">${lb}<small>${H.items.filter(e=>typeMatch(e,k)).length}</small></button>`).join('');
+  const shown=H.items.filter(e=>typeMatch(e,typeF)&&DIRF[histDir](e.last));
+  $('#fCnt').textContent=(typeF==='all'&&histDir==='all')?'':shown.length+' di '+H.items.length;
+  if(!shown.length){box.innerHTML='<div class="empty">Nessun titolo corrisponde ai filtri selezionati.</div>';return;}
   const items=shown.sort(SORTS[histSort]||SORTS.recent);
-  let h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
+  const gc={};items.forEach(e=>{const g=e.type||'';gc[g]=(gc[g]||0)+1;});
+  let h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Tipo</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
+  let curG=null;
   for(const e of items){
-    const l=e.last,p=e.prev,col=TONE[l.tone]||COL.muted,open=expanded.has(e.sym);
-    let v=`<span class="small">${(e.n||1)>1?'fase invariata':'prima analisi'}</span>`;
-    if(e.err)v=`<span style="color:var(--red)" title="${esc(e.err)}">errore aggiornamento</span>`;
-    else if(p){
-      const dl=l.score-p.score;
-      v=(p.phaseKey!==l.phaseKey?`<span class="chg" title="Fase precedente">da ${esc(p.phase)}</span>`:'<span class="small">fase invariata</span>')+` <span class="small">${dl>0?'+':''}${dl} pt</span>`;
-    }
-    h+=`<tr data-sym="${esc(e.sym)}"><td class="tog" data-act="tog">${open?'▾':'▸'}</td>
-      <td data-act="tog" style="cursor:pointer"><b>${esc(e.sym)}</b><div class="small nowrap">${esc(e.name||'')}</div></td>
-      <td><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
-      <td>${scBig(l.score,col)}</td><td>${scC(l.lat,COL.gold)}</td><td>${scC(l.ent,COL.blue)}</td><td>${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</td>
-      <td class="nowrap">${fp(l.price)} ${esc(e.cur||'')}</td><td class="nowrap">${fmtD(l.d*1000)}<div class="small">analizzato ${fmtDT(l.at)}</div></td>
-      <td>${v}</td>
-      <td class="nowrap"><button class="mini" data-act="open" title="Apri nella scheda Titolo">Apri</button> <button class="mini" data-act="upd" title="Aggiorna questo titolo">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico">✕</button></td></tr>`;
-    if(open){
-      h+=`<tr class="sub"><td></td><td colspan="10"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div><table><thead><tr><th>Dato del</th><th>Fase</th><th>Punt.</th><th>Lat./Ent./Usc.</th><th>Prezzo</th><th>Analizzato</th></tr></thead><tbody>`+
-        [...e.log].reverse().map(x=>`<tr><td>${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${scC(x.score,TONE[x.tone]||COL.muted)}</td><td>${scC(x.lat,COL.gold)} / ${scC(x.ent,COL.blue)} / ${scC(x.brk,x.tone==='down'?COL.red:COL.green)}</td><td>${fp(x.price)}</td><td>${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table></td></tr>`;
-    }
+    if(histSort==='type'&&(e.type||'')!==curG){curG=e.type||'';h+=`<tr class="grp"><td colspan="12">${esc(curG||'Non assegnato')} · ${gc[curG]}</td></tr>`;}
+    h+=rowHtml(e);
   }
   box.innerHTML=h+'</tbody></table></div>';
 }
@@ -965,8 +993,8 @@ function dl(text,name,type){
 function exportCsv(){
   if(!H.items.length)return;
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
-  const rows=[['Ticker','Nome','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Fase precedente','Analizzato il']]
-   .concat(H.items.map(e=>[e.sym,e.name,e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
+  const rows=[['Ticker','Nome','Tipologia','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Fase precedente','Analizzato il']]
+   .concat(H.items.map(e=>[e.sym,e.name,e.type||'',e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
   dl('﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'storico-scanner.csv','text/csv;charset=utf-8');
 }
 function importJson(file){
@@ -987,6 +1015,12 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show
 $('#updAll').addEventListener('click',updateAll);
 $('#histSort').addEventListener('change',e=>{histSort=e.target.value;renderHist();});
 $('#histDir').addEventListener('change',e=>{histDir=e.target.value;renderHist();});
+$('#typeBar').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;typeF=b.dataset.tf;renderHist();});
+$('#histBody').addEventListener('change',e=>{
+  const sel=e.target.closest('select.typesel');if(!sel)return;
+  const it=H.items.find(x=>x.sym===sel.dataset.sym);if(!it)return;
+  it.type=cleanType(sel.value);saveH();renderHist();
+});
 $('#expCsv').addEventListener('click',exportCsv);
 $('#expJson').addEventListener('click',()=>{if(H.items.length)dl(JSON.stringify(H),'storico-scanner-backup.json','application/json');});
 $('#impJson').addEventListener('change',e=>{const f=e.target.files[0];if(f)importJson(f);e.target.value='';});
