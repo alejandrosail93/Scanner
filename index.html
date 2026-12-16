@@ -90,6 +90,9 @@ tr.sub td{background:#0d1a2e}
 .hist td{vertical-align:middle}
 .cmp th,.cmp td{white-space:nowrap}
 .small{font-size:11px;color:var(--muted)}
+#histQ{display:block;width:100%;max-width:420px;margin:0 0 10px}
+#histQ.hidden{display:none}
+.herotop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .typebar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .tf{padding:3px 11px;font-size:12px;border-radius:99px;color:var(--muted);white-space:nowrap}
 .tf.on{color:var(--gold);border-color:var(--gold);background:rgba(212,168,75,.12)}
@@ -174,6 +177,7 @@ tr.grp td{background:#0d1a2e;color:var(--gold);font-weight:600;font-size:12px;le
         <span class="info" id="updInfo"></span>
       </div>
       <div class="warn hidden" id="persistWarn">Il browser non consente di salvare lo storico (navigazione privata?): i dati restano solo finché la pagina è aperta.</div>
+      <input type="search" id="histQ" placeholder="Cerca nello storico per ticker o nome…" aria-label="Cerca nello storico" autocomplete="off" spellcheck="false">
       <div class="typebar" id="typeBar" role="group" aria-label="Filtra per tipologia"></div>
       <div id="histBody"></div>
     </div>
@@ -599,8 +603,9 @@ async function viaProxies(target,valid){
   }
   throw new Error('nessun proxy ha risposto ('+errs.join('; ')+'). Riprova tra poco, imposta un proxy tuo nei parametri avanzati oppure usa "Carica CSV".');
 }
-async function fetchSeries(sym){
-  const y='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=2y&interval=1d&includePrePost=false';
+async function fetchSeries(sym,fresh){
+  // fresh: un parametro sempre diverso evita che proxy o browser restituiscano una risposta in cache
+  const y='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=2y&interval=1d&includePrePost=false'+(fresh?'&_='+Date.now():'');
   const j=await viaProxies(y,x=>x&&x.chart);
   const res=j.chart.result&&j.chart.result[0];
   if(!res){const e=new Error((j.chart.error&&j.chart.error.description)||'nessun dato');e.notFound=true;throw e;}
@@ -644,6 +649,24 @@ async function run(){
   if(store.size){saveFromAnalyses();showTab('titolo');}
   if(errs.length)setStatusHTML(errs.join('<br>'),true);else setStatus('');
 }
+// Riscarica i dati del titolo mostrato nella scheda Titolo e aggiorna anche lo storico
+let reloading=null;
+async function reloadTitle(){
+  const sym=selected,old=store.get(sym);
+  if(!old||old.src!=='yahoo'||reloading||$('#go').disabled)return;
+  reloading=sym;$('#go').disabled=true;render();setStatus(`Aggiorno ${sym}…`);
+  try{
+    await histReady;
+    const r=await fetchSeries(sym,true),res=analyze(r.bars,opts());
+    if(store.get(sym)!==old)setStatus('');   // nel frattempo è stata caricata una demo o un CSV
+    else{
+      store.set(sym,{sym,...r,src:'yahoo'});refresh();
+      saveSnapshot(sym,r.name,r.cur,res);renderHist();
+      setStatus(`${sym} aggiornato alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} · ultimo dato del ${fmtD(r.bars[r.bars.length-1].t*1000)}`);
+    }
+  }catch(err){setStatus(`${sym}: aggiornamento non riuscito (${err.message}). Restano i dati precedenti.`,true);}
+  finally{reloading=null;$('#go').disabled=false;render();}
+}
 function loadLocal(sym,bars,name){store.clear();store.set(sym,{sym,bars,name,cur:'',src:'local'});selected=null;refresh();setStatus('');showTab('titolo');}
 
 function refresh(){
@@ -652,6 +675,7 @@ function refresh(){
 }
 ['win','adxLow','brkATR','volMult'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(store.size)refresh();}));
 $('#go').addEventListener('click',run);
+$('#out').addEventListener('click',e=>{if(e.target.closest('#reload'))reloadTitle();});
 $('#sym').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
 $('#demo').addEventListener('change',e=>{
   const k=e.target.value;if(!k)return;
@@ -694,7 +718,7 @@ function render(){
   selected=a.sym;
   const r=a.res,col=TONE[r.phase.tone],ref=r.ref;
   html+=`<div class="card"><div class="hero">${ring(r.phase.score,col,r.phase.scoreLabel)}<div>
-    <div style="color:var(--muted);font-size:13px">${esc(a.sym)} · ${esc(a.name||'')} · ultimo ${fp(r.c)} ${esc(a.cur||'')} · ${new Date(r.bars[r.last].t*1000).toLocaleDateString('it-IT')}</div>
+    <div class="herotop"><div style="color:var(--muted);font-size:13px">${esc(a.sym)} · ${esc(a.name||'')} · ultimo ${fp(r.c)} ${esc(a.cur||'')} · ${new Date(r.bars[r.last].t*1000).toLocaleDateString('it-IT')}</div>${store.get(a.sym)?.src==='yahoo'?`<button class="mini" id="reload" title="Riscarica i dati e ricalcola l'analisi"${reloading?' disabled':''}>${reloading===a.sym?'Aggiornamento…':'↻ Aggiorna'}</button>`:''}</div>
     <p class="phase" style="color:${col}">${esc(r.phase.label)}<span class="badge">${esc(r.phase.badge)}</span></p>
     <ul class="bullets">${r.details.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></div>`;
 
@@ -802,7 +826,10 @@ function drawChart(cv,r,K){
 const HK='rb_history_v1';
 const TYPES=['Stocks','Commodities','Currencies','Indices','Crypto'];
 const cleanType=t=>TYPES.includes(t)?t:'';
-let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='recent',histDir='all',typeF='all',updating=false,updMsg='',clrArm=false;
+let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='recent',histDir='all',typeF='all',histQ='',updating=false,updMsg='',clrArm=false;
+// Ricerca su ticker e nome: ignora maiuscole e accenti, tutte le parole devono comparire
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const qMatch=(e,q)=>{const t=norm(e.sym+' '+e.name);return norm(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w));};
 const fmtD=ts=>new Date(ts).toLocaleDateString('it-IT');
 const fmtDT=ts=>new Date(ts).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -941,13 +968,20 @@ function renderHist(){
   $('#clrAll').textContent=clrArm?'Confermi? Clicca ancora':'Svuota';
   $('#updInfo').textContent=updating?updMsg:[updMsg,H.lastUpdate?'Ultimo aggiornamento: '+fmtDT(H.lastUpdate):''].filter(Boolean).join(' · ');
   const box=$('#histBody'),bar=$('#typeBar');
-  if(!H.items.length){bar.innerHTML='';$('#fCnt').textContent='';box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
+  $('#histQ').classList.toggle('hidden',!H.items.length);
+  if(!H.items.length){histQ=$('#histQ').value='';bar.innerHTML='';$('#fCnt').textContent='';box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
   // barra delle tipologie, con il numero di titoli per ciascuna
   const tfs=[['all','Tutti'],...TYPES.map(t=>[t,t]),['none','Non assegnati']];
   bar.innerHTML=tfs.map(([k,lb])=>`<button class="tf${typeF===k?' on':''}" data-tf="${k}">${lb}<small>${H.items.filter(e=>typeMatch(e,k)).length}</small></button>`).join('');
-  const shown=H.items.filter(e=>typeMatch(e,typeF)&&DIRF[histDir](e.last));
-  $('#fCnt').textContent=(typeF==='all'&&histDir==='all')?'':shown.length+' di '+H.items.length;
-  if(!shown.length){box.innerHTML='<div class="empty">Nessun titolo corrisponde ai filtri selezionati.</div>';return;}
+  const found=H.items.filter(e=>qMatch(e,histQ));
+  const shown=found.filter(e=>typeMatch(e,typeF)&&DIRF[histDir](e.last));
+  $('#fCnt').textContent=(typeF==='all'&&histDir==='all'&&!histQ.trim())?'':shown.length+' di '+H.items.length;
+  if(!shown.length){
+    const msg=!histQ.trim()?'Nessun titolo corrisponde ai filtri selezionati.'
+      :found.length?`Trovati ${found.length} titoli per "${esc(histQ.trim())}", ma nascosti dai filtri di tipologia o direzione.`
+      :`Nessun titolo nello storico corrisponde a "${esc(histQ.trim())}".`;
+    box.innerHTML='<div class="empty">'+msg+'</div>';return;
+  }
   const items=shown.sort(SORTS[histSort]||SORTS.recent);
   const gc={};items.forEach(e=>{const g=e.type||'';gc[g]=(gc[g]||0)+1;});
   let h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Tipo</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
@@ -1015,6 +1049,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show
 $('#updAll').addEventListener('click',updateAll);
 $('#histSort').addEventListener('change',e=>{histSort=e.target.value;renderHist();});
 $('#histDir').addEventListener('change',e=>{histDir=e.target.value;renderHist();});
+$('#histQ').addEventListener('input',e=>{histQ=e.target.value;renderHist();});
 $('#typeBar').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;typeF=b.dataset.tf;renderHist();});
 $('#histBody').addEventListener('change',e=>{
   const sel=e.target.closest('select.typesel');if(!sel)return;
