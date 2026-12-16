@@ -84,7 +84,7 @@ tr.sel{background:var(--panel2)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .toolbar .info{color:var(--muted);font-size:12px;margin-left:auto;text-align:right}
 .mini{padding:3px 9px;font-size:12px}
-.chg{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(212,168,75,.15);color:var(--gold);border:1px solid rgba(212,168,75,.4)}
+.chg{display:inline-block;font-size:11px;padding:1px 8px;border-radius:8px;background:rgba(212,168,75,.15);color:var(--gold);border:1px solid rgba(212,168,75,.4)}
 .empty{color:var(--muted);padding:28px;text-align:center}
 tr.sub td{background:#0d1a2e}
 .hist td{vertical-align:middle}
@@ -93,19 +93,80 @@ tr.sub td{background:#0d1a2e}
 #histQ{display:block;width:100%;max-width:420px;margin:0 0 10px}
 #histQ.hidden{display:none}
 .herotop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.typebar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.typebar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;align-items:center}
 .tf{padding:3px 11px;font-size:12px;border-radius:99px;color:var(--muted);white-space:nowrap}
 .tf.on{color:var(--gold);border-color:var(--gold);background:rgba(212,168,75,.12)}
 .tf small{margin-left:5px;color:var(--muted)}
-select.typesel{padding:3px 6px;font-size:12px;min-width:112px}
-select.typesel.unset{color:var(--muted)}
+.tf.zero:not(.on){opacity:.45}
 tr.grp td{background:#0d1a2e;color:var(--gold);font-weight:600;font-size:12px;letter-spacing:.3px;padding:6px 8px}
-.tog{cursor:pointer;color:var(--muted);width:22px;user-select:none}
 .warn{color:var(--orange);font-size:12px;margin:0 0 10px}
 .nowrap{white-space:nowrap}
 .chartbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
 .legend{color:var(--muted);font-size:12px}
 .legend b{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px;border-radius:2px}
+/* filtri Instrument / Asset class */
+#fltBars{margin:0 0 6px}
+.flab{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;min-width:86px}
+.chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;cursor:pointer;white-space:nowrap}
+.chk input{margin:0;accent-color:var(--gold);width:15px;height:15px}
+select.clssel{padding:3px 6px;font-size:12px;min-width:100px}
+td.clscell select{display:block;width:108px}
+td.clscell select+select{margin-top:4px}
+td.phcell{min-width:150px}
+select.clssel.unset{color:var(--muted)}
+select.clssel.auto{font-style:italic}
+.clsbox{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
+.clsbox label,.hc-cls label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+/* righe dello storico */
+tr.hrow{cursor:pointer}
+tr.hrow:hover{background:var(--panel2)}
+tr.hrow:focus-visible,.hcard:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+button.tog{background:none;border:none;padding:2px 6px;color:var(--muted);font-size:13px}
+.errbtn{background:none;border:none;padding:0;color:var(--red);text-decoration:underline dotted;text-underline-offset:3px;font-size:13px;text-align:left}
+.errmsg{margin-top:4px;font-size:12px;color:#f3b3a9;background:rgba(229,98,79,.1);border:1px solid rgba(229,98,79,.35);border-radius:6px;padding:6px 8px;max-width:340px;white-space:normal;cursor:text}
+/* aggiornamento di massa */
+.prog{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.prog.hidden{display:none}
+.progbar{flex:1;min-width:140px;height:8px;background:#0d1a2e;border-radius:99px;overflow:hidden}
+.progbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+/* scheda titolo */
+.tnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.navp{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.navp .mini{min-width:36px;font-size:15px;padding:2px 10px}
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.spin{width:16px;height:16px;flex:none;border:2px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* avviso con Annulla */
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;display:flex;gap:14px;align-items:center;background:var(--panel2);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100% - 24px);overflow:hidden}
+.toast.hidden{display:none}
+.toast .tbar{position:absolute;left:0;bottom:0;height:2px;background:var(--gold);animation:shrink 6s linear forwards}
+@keyframes shrink{from{width:100%}to{width:0}}
+/* schede su schermo stretto */
+.hcards{display:flex;flex-direction:column;gap:10px}
+.hcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.hc-top{display:flex;justify-content:space-between;gap:10px}
+.hc-px{text-align:right;white-space:nowrap}
+.hc-phase{margin:8px 0}
+.hc-sc{display:flex;gap:16px;align-items:center}
+.hc-mini{display:flex;gap:12px;font-size:12px;color:var(--muted)}
+.hc-var{margin-top:8px}
+.hc-cls{display:flex;gap:10px;margin-top:10px}
+.hc-cls label{flex:1;min-width:0}
+.hc-cls select{width:100%;padding:7px 8px}
+.hc-act{display:flex;gap:8px;align-items:center;margin-top:10px}
+.hc-act .sp{flex:1}
+.hc-act .mini{padding:6px 12px;font-size:13px}
+.hlog{margin-top:10px;overflow-x:auto;cursor:default}
+.grpc{color:var(--gold);font-weight:600;font-size:12px;letter-spacing:.3px;margin:6px 2px 0}
+@media(max-width:640px){
+  body{padding:12px}
+  input[type=text]{min-width:0}
+  .toolbar .info{margin-left:0;text-align:left;width:100%}
+  .tab{padding:10px 12px}
+  .flab{min-width:0;width:100%}
+  .navp{margin-left:auto}
+  .tf{padding:5px 11px}
+}
 </style>
 </head>
 <body>
@@ -155,20 +216,23 @@ tr.grp td{background:#0d1a2e;color:var(--gold);font-weight:600;font-size:12px;le
     <div class="card">
       <div class="toolbar">
         <button class="primary" id="updAll">↻ Aggiorna tutti</button>
-        <select id="histSort" title="Ordinamento">
-          <option value="recent">Più recenti</option>
-          <option value="change">Cambio di fase prima</option>
-          <option value="score">Punteggio più alto</option>
-          <option value="phase">Per fase</option>
-          <option value="type">Per tipologia</option>
-          <option value="sym">Per ticker</option>
+        <button id="retryErr" class="hidden" title="Riscarica solo i titoli con un errore di aggiornamento">Riprova errori</button>
+        <select id="histSort" title="Sort" aria-label="Sort">
+          <option value="recent">Most recent</option>
+          <option value="change">Phase change first</option>
+          <option value="score">Highest score</option>
+          <option value="phase">By phase</option>
+          <option value="inst">By instrument</option>
+          <option value="asset">By asset class</option>
+          <option value="sym">By ticker</option>
         </select>
-        <select id="histDir" title="Filtra per direzione (fasi con direzione: breakout, test del bordo, trend in corso)">
-          <option value="all">Tutte le direzioni</option>
-          <option value="up">▲ Rialzisti</option>
-          <option value="down">▼ Ribassisti</option>
-          <option value="none">Senza direzione</option>
+        <select id="histDir" title="Direzione della fase: breakout, test del bordo, trend in corso" aria-label="Direction">
+          <option value="all">All directions</option>
+          <option value="up">▲ Bullish</option>
+          <option value="down">▼ Bearish</option>
+          <option value="none">No direction</option>
         </select>
+        <label class="chk" title="Solo i titoli la cui fase è cambiata rispetto all'analisi precedente"><input type="checkbox" id="chgOnly"> Phase changed only</label>
         <span class="small" id="fCnt"></span>
         <button id="expCsv">Esporta CSV</button>
         <button id="expJson" title="File per ripristinare lo storico se il browser lo cancella">Backup</button>
@@ -176,17 +240,23 @@ tr.grp td{background:#0d1a2e;color:var(--gold);font-weight:600;font-size:12px;le
         <button id="clrAll">Svuota</button>
         <span class="info" id="updInfo"></span>
       </div>
+      <div class="prog hidden" id="updBox">
+        <div class="progbar" role="progressbar" aria-label="Avanzamento aggiornamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progBar"></i></div>
+        <span class="small" id="progTxt"></span>
+        <button class="mini" id="updStop">Interrompi</button>
+      </div>
       <div class="warn hidden" id="persistWarn">Il browser non consente di salvare lo storico (navigazione privata?): i dati restano solo finché la pagina è aperta.</div>
-      <input type="search" id="histQ" placeholder="Cerca nello storico per ticker o nome…" aria-label="Cerca nello storico" autocomplete="off" spellcheck="false">
-      <div class="typebar" id="typeBar" role="group" aria-label="Filtra per tipologia"></div>
+      <input type="search" id="histQ" placeholder="Search ticker or name…" aria-label="Search" autocomplete="off" spellcheck="false">
+      <div id="fltBars"></div>
       <div id="histBody"></div>
     </div>
   </div>
 
-  <div id="pane-titolo" class="hidden"><div id="out"><div class="empty">Scrivi un ticker (es. SCWX.MI) e premi Analizza, oppure prova una Demo.</div></div></div>
+  <div id="pane-titolo" class="hidden"><div id="tnav" class="tnav"></div><div id="out"><div class="empty">Scrivi un ticker (es. SCWX.MI) e premi Analizza, oppure prova una Demo.</div></div></div>
 
   <p class="foot">Strumento a scopo informativo e di studio, non è consulenza finanziaria. Gli indicatori sono ritardatari e il range si conferma solo a posteriori: il punteggio misura quanto i segnali sono coerenti tra loro, non la probabilità che il prezzo faccia una certa mossa. Verifica le regole su dati storici prima di usarle per decidere.</p>
 </div>
+<div class="toast hidden" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button class="mini" id="toastBtn">Annulla</button><span class="tbar"></span></div>
 
 <script>
 // ENGINE START
@@ -555,12 +625,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const COL={gold:'#d4a84b',green:'#3fb68b',red:'#e5624f',blue:'#5aa2ff',orange:'#f0a04b',muted:'#8fa3c0'};
 const TONE={up:COL.green,down:COL.red,gold:COL.gold,blue:COL.blue,warn:COL.orange,muted:COL.muted};
 const store=new Map();let analyses=[],selected=null,chartBars=140;
+// Dati Yahoo già scaricati in questa sessione: si riusano aprendo un titolo, ↻ li riscarica
+const cache=new Map();
+// Stato della scheda Titolo: caricamento in corso, errore, elenco per le frecce ‹ ›
+let tLoading=null,tErr=null,loadTok=0,navList=null,curTab='storico',histScroll=0;
 
 try{$('#proxy').value=localStorage.getItem('rb_proxy')||'';}catch(e){}
 $('#workerCode').textContent=`export default {
   async fetch(req) {
     const u = new URL(req.url).searchParams.get('url');
-    if (!u || !/^https:\/\/query[12]\.finance\.yahoo\.com\//.test(u))
+    if (!u || !/^https:\\/\\/query[12]\\.finance\\.yahoo\\.com\\//.test(u))
       return new Response('richiesta non valida', { status: 400 });
     const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } });
     return new Response(r.body, { status: r.status, headers: {
@@ -574,10 +648,20 @@ $('#proxy').addEventListener('change',()=>{try{localStorage.setItem('rb_proxy',$
 function setStatus(t,err){const s=$('#status');s.textContent=t;s.className='status'+(err?' err':'');}
 function opts(){return {win:$('#win').value==='auto'?'auto':+$('#win').value,adxLow:+$('#adxLow').value||20,brkATR:+$('#brkATR').value||0.5,volMult:+$('#volMult').value||1.5};}
 
-async function fetchT(url,ms=8000,headers){
-  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+const abortErr=()=>{const e=new Error('interrotto');e.aborted=true;return e;};
+const sleep=(ms,sig)=>new Promise((res,rej)=>{
+  if(sig&&sig.aborted)return rej(abortErr());
+  const t=setTimeout(res,ms);
+  if(sig)sig.addEventListener('abort',()=>{clearTimeout(t);rej(abortErr());},{once:true});
+});
+// signal (facoltativo): permette di interrompere subito il download, es. con "Interrompi"
+async function fetchT(url,ms=8000,headers,signal){
+  if(signal&&signal.aborted)throw abortErr();
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms),onAb=()=>ac.abort();
+  if(signal)signal.addEventListener('abort',onAb,{once:true});
   try{const r=await fetch(url,{signal:ac.signal,headers});return {status:r.status,text:await r.text()};}
-  finally{clearTimeout(t);}
+  catch(e){if(signal&&signal.aborted)throw abortErr();throw e;}
+  finally{clearTimeout(t);if(signal)signal.removeEventListener('abort',onAb);}
 }
 // Yahoo non invia header CORS: dal browser serve sempre un proxy. Si provano in sequenza.
 function proxyList(target){
@@ -590,23 +674,23 @@ function proxyList(target){
   list.push({name:'allorigins',url:'https://api.allorigins.win/raw?url='+e,ms:25000});
   return list;
 }
-async function viaProxies(target,valid){
+async function viaProxies(target,valid,signal){
   const errs=[];
   for(const p of proxyList(target)){
     try{
-      const {status,text}=await fetchT(p.url,p.ms,p.headers);
+      const {status,text}=await fetchT(p.url,p.ms,p.headers,signal);
       let j;
       try{j=JSON.parse(text);if(p.unwrap)j=p.unwrap(j);}catch(_){errs.push(p.name+': risposta non valida (HTTP '+status+')');continue;}
       if(valid(j))return j;
       errs.push(p.name+': risposta inattesa (HTTP '+status+')');
-    }catch(e){errs.push(p.name+': '+(e.name==='AbortError'?'timeout':'bloccato o non raggiungibile'));}
+    }catch(e){if(e.aborted)throw e;errs.push(p.name+': '+(e.name==='AbortError'?'timeout':'bloccato o non raggiungibile'));}
   }
   throw new Error('nessun proxy ha risposto ('+errs.join('; ')+'). Riprova tra poco, imposta un proxy tuo nei parametri avanzati oppure usa "Carica CSV".');
 }
-async function fetchSeries(sym,fresh){
+async function fetchSeries(sym,fresh,signal){
   // fresh: un parametro sempre diverso evita che proxy o browser restituiscano una risposta in cache
   const y='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=2y&interval=1d&includePrePost=false'+(fresh?'&_='+Date.now():'');
-  const j=await viaProxies(y,x=>x&&x.chart);
+  const j=await viaProxies(y,x=>x&&x.chart,signal);
   const res=j.chart.result&&j.chart.result[0];
   if(!res){const e=new Error((j.chart.error&&j.chart.error.description)||'nessun dato');e.notFound=true;throw e;}
   const q=res.indicators.quote[0],ts=res.timestamp||[],bars=[];
@@ -616,7 +700,15 @@ async function fetchSeries(sym,fresh){
   }
   const clean=cleanBars(bars);
   if(clean.length<100)throw new Error('storico troppo corto ('+clean.length+' barre, ne servono almeno 100)');
-  return {bars:clean,name:res.meta.shortName||res.meta.longName||sym,cur:res.meta.currency||''};
+  const m=res.meta||{};
+  return {bars:clean,name:m.shortName||m.longName||sym,cur:m.currency||'',yType:String(m.instrumentType||'').toUpperCase(),fetchedAt:Date.now()};
+}
+// Dati di un titolo: dalla memoria se già scaricati in questa sessione, altrimenti da Yahoo
+async function getSeries(sym,force,signal){
+  const c=!force&&cache.get(sym);
+  if(c)return {...c,cached:true};
+  const r=await fetchSeries(sym,force,signal);cache.set(sym,r);
+  return {...r,cached:false};
 }
 async function suggest(sym){
   try{
@@ -628,14 +720,28 @@ async function suggest(sym){
 function setStatusHTML(h,err){const s=$('#status');s.innerHTML=h;s.className='status'+(err?' err':'');}
 $('#status').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){$('#sym').value=b.dataset.pick;run();}});
 
+// Mette nella scheda Titolo i dati scaricati e salva nello storico prima di mostrarli,
+// così i menu Instrument / Asset class compaiono già alla prima analisi
+function applyLoaded(list,sel){
+  tLoading=null;tErr=null;store.clear();
+  for(const r of list)store.set(r.sym,{sym:r.sym,bars:r.bars,name:r.name,cur:r.cur,yType:r.yType,fetchedAt:r.fetchedAt,src:'yahoo'});
+  selected=sel||null;computeAnalyses();
+  // i dati già in memoria non creano una nuova voce di cronologia, a meno che il titolo non sia più nello storico
+  saveFromAnalyses(list.filter(r=>!r.cached||!H.items.some(x=>x.sym===r.sym)).map(r=>r.sym));
+}
 async function run(){
   if($('#go').disabled)return;   // analisi già in corso: ignora Invio/clic ripetuti
   const syms=[...new Set($('#sym').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
   if(!syms.length)return;
-  $('#go').disabled=true;await histReady;store.clear();const errs=[];
+  const tok=++loadTok;navList=null;tErr=null;
+  $('#go').disabled=true;tLoading=syms.length>1?syms.length+' titoli':syms[0];selected=null;
+  showTab('titolo');scrollToTabs();
+  await histReady;
+  const errs=[],loaded=[];
   for(let i=0;i<syms.length;i++){
+    if(tok!==loadTok)break;      // nel frattempo è stato aperto un altro titolo
     setStatus(`Scarico ${syms[i]} (${i+1}/${syms.length})…`);
-    try{const r=await fetchSeries(syms[i]);store.set(syms[i],{sym:syms[i],...r,src:'yahoo'});}
+    try{loaded.push({sym:syms[i],...(await getSeries(syms[i]))});}
     catch(e){
       if(e.notFound){
         setStatus(`${syms[i]} non trovato, cerco simboli simili…`);
@@ -645,37 +751,69 @@ async function run(){
       }else errs.push(`<b>${esc(syms[i])}</b>: ${esc(e.message)}`);
     }
   }
-  $('#go').disabled=false;selected=null;refresh();
-  if(store.size){saveFromAnalyses();showTab('titolo');}
+  $('#go').disabled=false;
+  if(tok!==loadTok){setStatus('');return;}
+  applyLoaded(loaded);render();
   if(errs.length)setStatusHTML(errs.join('<br>'),true);else setStatus('');
 }
+// Apre un titolo nella scheda Titolo: mostra subito "Carico X…", mai il titolo precedente
+async function openSym(sym,force){
+  const tok=++loadTok,c=!force&&cache.get(sym);
+  $('#sym').value=sym;setStatus('');
+  if(c){applyLoaded([{sym,...c,cached:true}],sym);showTab('titolo');scrollToTabs();return;}
+  tErr=null;tLoading=sym;selected=sym;
+  showTab('titolo');scrollToTabs();
+  try{
+    await histReady;
+    const r=await getSeries(sym,force);
+    if(tok!==loadTok)return;     // nel frattempo è stato aperto un altro titolo
+    applyLoaded([{sym,...r}],sym);
+  }catch(e){
+    if(tok!==loadTok)return;
+    tLoading=null;tErr={sym,msg:e.notFound?'Yahoo non trova questo simbolo ('+e.message+').':e.message};
+    store.clear();analyses=[];
+  }
+  render();
+}
+// Apertura dallo storico: le frecce ‹ › scorrono i titoli filtrati, nell'ordine mostrato
+function openFromHist(sym){navList=sortedVisible().map(e=>e.sym);openSym(sym);}
+function navItems(){return navList?navList.filter(s=>H.items.some(x=>x.sym===s)):[];}
+function navGo(d){
+  const list=navItems(),i=list.indexOf(selected);
+  if(i<0||!list[i+d])return;
+  openSym(list[i+d]);
+}
+function scrollToTabs(){const y=$('.tabs').getBoundingClientRect().top+window.scrollY-8;if(window.scrollY>y)window.scrollTo(0,y);}
 // Riscarica i dati del titolo mostrato nella scheda Titolo e aggiorna anche lo storico
 let reloading=null;
 async function reloadTitle(){
-  const sym=selected,old=store.get(sym);
-  if(!old||old.src!=='yahoo'||reloading||$('#go').disabled)return;
-  reloading=sym;$('#go').disabled=true;render();setStatus(`Aggiorno ${sym}…`);
+  const sym=selected,old=store.get(sym),tok=loadTok;
+  if(!old||old.src!=='yahoo'||reloading)return;
+  reloading=sym;render();setStatus(`Aggiorno ${sym}…`);
   try{
     await histReady;
     const r=await fetchSeries(sym,true),res=analyze(r.bars,opts());
-    if(store.get(sym)!==old)setStatus('');   // nel frattempo è stata caricata una demo o un CSV
+    cache.set(sym,r);
+    if(store.get(sym)!==old||tok!==loadTok)setStatus('');   // nel frattempo è stato aperto altro
     else{
-      store.set(sym,{sym,...r,src:'yahoo'});refresh();
-      saveSnapshot(sym,r.name,r.cur,res);renderHist();
+      store.set(sym,{sym,...r,src:'yahoo'});computeAnalyses();
+      saveSnapshot(sym,r.name,r.cur,res,r.yType);renderHist();
       setStatus(`${sym} aggiornato alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} · ultimo dato del ${fmtD(r.bars[r.bars.length-1].t*1000)}`);
     }
   }catch(err){setStatus(`${sym}: aggiornamento non riuscito (${err.message}). Restano i dati precedenti.`,true);}
-  finally{reloading=null;$('#go').disabled=false;render();}
+  finally{reloading=null;if(curTab==='titolo')render();}
 }
-function loadLocal(sym,bars,name){store.clear();store.set(sym,{sym,bars,name,cur:'',src:'local'});selected=null;refresh();setStatus('');showTab('titolo');}
+function loadLocal(sym,bars,name){
+  ++loadTok;navList=null;tLoading=null;tErr=null;
+  store.clear();store.set(sym,{sym,bars,name,cur:'',src:'local'});selected=null;computeAnalyses();setStatus('');showTab('titolo');
+}
 
-function refresh(){
+function computeAnalyses(){
   analyses=[...store.values()].map(x=>{try{return {sym:x.sym,name:x.name,cur:x.cur,res:analyze(x.bars,opts())};}catch(e){return {sym:x.sym,err:e.message};}});
-  render();
 }
+function refresh(){computeAnalyses();render();}
 ['win','adxLow','brkATR','volMult'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(store.size)refresh();}));
 $('#go').addEventListener('click',run);
-$('#out').addEventListener('click',e=>{if(e.target.closest('#reload'))reloadTitle();});
 $('#sym').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
 $('#demo').addEventListener('change',e=>{
   const k=e.target.value;if(!k)return;
@@ -687,6 +825,22 @@ $('#csv').addEventListener('change',async e=>{
   try{const bars=parseCSV(await f.text());loadLocal(f.name.replace(/\.[^.]+$/,'').toUpperCase(),bars,'File '+f.name);}
   catch(err){setStatus('CSV non valido: '+err.message,true);}
   e.target.value='';
+});
+// scheda Titolo: ↻, Riprova, menu di classificazione
+$('#out').addEventListener('click',e=>{
+  if(e.target.closest('#reload'))reloadTitle();
+  const rb=e.target.closest('[data-retry]');if(rb)openSym(rb.dataset.retry,true);
+});
+$('#out').addEventListener('change',e=>{const s=e.target.closest('select.clssel');if(s)setCls(s.dataset.sym,s.dataset.f,s.value);});
+$('#tnav').addEventListener('click',e=>{
+  if(e.target.closest('#backHist'))showTab('storico');
+  const b=e.target.closest('[data-nav]');if(b)navGo(+b.dataset.nav);
+});
+// frecce ← → della tastiera per scorrere i titoli quando è aperta la scheda Titolo
+document.addEventListener('keydown',e=>{
+  if(curTab!=='titolo'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))return;
+  if(e.key==='ArrowLeft')navGo(-1);else if(e.key==='ArrowRight')navGo(1);
 });
 
 function bar(p,col,h){return `<div class="bar"${h?` style="height:${h}px"`:''}><i style="width:${clamp(p,0,100)}%;background:${col}"></i></div>`;}
@@ -700,9 +854,19 @@ function scoreCard(title,score,comps,col,sub){
   <details class="d"><summary>Dettaglio componenti</summary>${comps.map(c=>`<div class="comp"><span title="${esc(c.note)}">${esc(c.name)}<br><small style="color:var(--muted)">${esc(c.note)}</small></span>${bar(c.pts/c.max*100,col,5)}<span>${nf(c.pts,1)}/${c.max}</span></div>`).join('')}</details></div>`;
 }
 
+// Barra sopra la scheda Titolo: ritorno allo storico e frecce sui titoli filtrati
+function renderNav(){
+  const list=navItems(),i=list.indexOf(selected);
+  let h=`<button class="mini" id="backHist" title="Torna allo storico, nella stessa posizione">← Storico</button>`;
+  if(list.length>1&&i>=0)h+=`<span class="navp"><button class="mini" data-nav="-1"${i===0?' disabled':''} title="Titolo precedente (tasto ←)" aria-label="Titolo precedente">‹</button><span class="small">${i+1} / ${list.length}</span><button class="mini" data-nav="1"${i===list.length-1?' disabled':''} title="Titolo successivo (tasto →)" aria-label="Titolo successivo">›</button></span>`;
+  $('#tnav').innerHTML=h;
+}
 function render(){
+  renderNav();
   const out=$('#out');
-  if(!analyses.length){out.innerHTML='';return;}
+  if(tLoading){out.innerHTML=`<div class="card loading" role="status"><span class="spin"></span>Carico ${esc(tLoading)}…</div>`;return;}
+  if(tErr){out.innerHTML=`<div class="card"><b>${esc(tErr.sym)}</b>: <span style="color:var(--red)">download non riuscito</span><p class="small" style="font-size:12px;margin:6px 0 10px">${esc(tErr.msg)}</p><button class="mini" data-retry="${esc(tErr.sym)}">Riprova</button></div>`;return;}
+  if(!analyses.length){out.innerHTML='<div class="empty">Scrivi un ticker (es. SCWX.MI) e premi Analizza, oppure prova una Demo.</div>';return;}
   const ok=analyses.filter(a=>a.res);
   let html='';
   if(analyses.length>1){
@@ -715,10 +879,15 @@ function render(){
   }
   const a=analyses.find(x=>x.sym===selected&&x.res)||ok[0];
   if(!a){out.innerHTML=html+`<div class="card" style="color:var(--red)">${esc(analyses[0].err||'Errore')}</div>`;bind();return;}
-  selected=a.sym;
-  const r=a.res,col=TONE[r.phase.tone],ref=r.ref;
+  selected=a.sym;renderNav();
+  const r=a.res,col=TONE[r.phase.tone],ref=r.ref,st=store.get(a.sym);
+  // menu di classificazione: solo per i titoli Yahoo presenti nello storico (non per demo e CSV)
+  const it=st&&st.src==='yahoo'&&H.items.find(x=>x.sym===a.sym);
+  const cls=it?`<div class="clsbox"><label>Instrument${clsSel(it,'inst')}</label><label>Asset class${clsSel(it,'asset')}</label></div>`:'';
+  const when=st&&st.fetchedAt?` · scaricato alle ${new Date(st.fetchedAt).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`:'';
   html+=`<div class="card"><div class="hero">${ring(r.phase.score,col,r.phase.scoreLabel)}<div>
-    <div class="herotop"><div style="color:var(--muted);font-size:13px">${esc(a.sym)} · ${esc(a.name||'')} · ultimo ${fp(r.c)} ${esc(a.cur||'')} · ${new Date(r.bars[r.last].t*1000).toLocaleDateString('it-IT')}</div>${store.get(a.sym)?.src==='yahoo'?`<button class="mini" id="reload" title="Riscarica i dati e ricalcola l'analisi"${reloading?' disabled':''}>${reloading===a.sym?'Aggiornamento…':'↻ Aggiorna'}</button>`:''}</div>
+    <div class="herotop"><div style="color:var(--muted);font-size:13px">${esc(a.sym)} · ${esc(a.name||'')} · ultimo ${fp(r.c)} ${esc(a.cur||'')} · ${new Date(r.bars[r.last].t*1000).toLocaleDateString('it-IT')}${when}</div>${st?.src==='yahoo'?`<button class="mini" id="reload" title="Riscarica i dati e ricalcola l'analisi"${reloading?' disabled':''}>${reloading===a.sym?'Aggiornamento…':'↻ Aggiorna'}</button>`:''}</div>
+    ${cls}
     <p class="phase" style="color:${col}">${esc(r.phase.label)}<span class="badge">${esc(r.phase.badge)}</span></p>
     <ul class="bullets">${r.details.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></div>`;
 
@@ -755,7 +924,7 @@ function render(){
   const K=$('#K');K.value=String(chartBars);K.addEventListener('change',()=>{chartBars=+K.value;draw();});
   bind();draw();
 }
-function bind(){document.querySelectorAll('tr.click').forEach(tr=>tr.addEventListener('click',()=>{selected=tr.dataset.sym;render();window.scrollTo({top:document.querySelector('.hero').offsetTop-20,behavior:'smooth'});}));}
+function bind(){document.querySelectorAll('#out tr.click').forEach(tr=>tr.addEventListener('click',()=>{selected=tr.dataset.sym;render();window.scrollTo({top:document.querySelector('.hero').offsetTop-20,behavior:'smooth'});}));}
 function cur(){const a=analyses.find(x=>x.sym===selected&&x.res);return a&&a.res;}
 function draw(){const r=cur(),cv=$('#cv');if(r&&cv&&cv.clientWidth>50)drawChart(cv,r,chartBars);}
 window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(draw,120);});
@@ -823,16 +992,51 @@ function drawChart(cv,r,K){
 }
 
 // ================= STORICO =================
-const HK='rb_history_v1';
-const TYPES=['Stocks','Commodities','Currencies','Indices','Crypto'];
-const cleanType=t=>TYPES.includes(t)?t:'';
-let H={items:[],lastUpdate:null},persistOK=true,expanded=new Set(),histSort='recent',histDir='all',typeF='all',histQ='',updating=false,updMsg='',clrArm=false;
+const HK='rb_history_v1',UIK='rb_ui_v1';
+// Classificazione: due campi indipendenti. '' = Unassigned. Le etichette restano in inglese.
+const INSTS=['Stock','ETF/ETP','Index','Other'];
+const ASSETS=['Equity','Commodity','Bond','Currency','Crypto','Other'];
+const CLS={inst:{list:INSTS,label:'Instrument'},asset:{list:ASSETS,label:'Asset class'}};
+const cleanCls=(f,v)=>CLS[f].list.includes(v)?v:'';
+// Vecchia tipologia unica (scelta a mano) → Asset class
+const OLD_TYPE={Stocks:'Equity',Indices:'Equity',Commodities:'Commodity',Currencies:'Currency',Crypto:'Crypto'};
+// Classificazione automatica da meta.instrumentType di Yahoo (yType); senza yType si usano solo indizi certi dal simbolo
+function autoCls(sym,name,yType){
+  const t=String(yType||'').toUpperCase(),s=String(sym||'').toUpperCase();
+  const fx=t==='CURRENCY'||(!t&&/=X$/.test(s));
+  const cr=t==='CRYPTOCURRENCY'||(!t&&/^[A-Z0-9]{2,12}-(USD|USDT|USDC|EUR|GBP|JPY|BTC|ETH)$/.test(s));
+  let inst=t==='EQUITY'?'Stock':t==='ETF'?'ETF/ETP':t==='INDEX'?'Index':t?'Other':/^\^/.test(s)?'Index':(fx||cr)?'Other':'';
+  if(/\bET[CNP]\b/.test(String(name||'')))inst='ETF/ETP';     // ETC ed ETN quotati come azioni
+  const asset=inst==='Stock'?'Equity':fx?'Currency':cr?'Crypto':'';
+  return {inst,asset};
+}
+// Applica la classificazione automatica senza mai toccare una scelta manuale
+function applyAuto(e,yType){
+  if(yType)e.yType=String(yType).toUpperCase().slice(0,24);
+  const a=autoCls(e.sym,e.name,e.yType),known=!!e.yType;
+  if(!e.instM&&(known||a.inst))e.inst=a.inst;
+  if(!e.assetM&&(known||a.asset))e.asset=a.asset;
+}
+let H={v:2,items:[],lastUpdate:null},persistOK=true,expanded=new Set(),errOpen=new Set(),histSort='recent',histDir='all',instF='all',assetF='all',chgOnly=false,histQ='',updating=false,updMsg='',clrArm=false,bulk=null,undo=null;
+// Filtri e ordinamento ricordati tra le sessioni
+const SORT_KEYS=['recent','change','score','phase','inst','asset','sym'];
+(function loadUI(){
+  try{
+    const j=JSON.parse(localStorage.getItem(UIK)||'null');if(!j)return;
+    const s=j.sort==='type'?'asset':j.sort;if(SORT_KEYS.includes(s))histSort=s;
+    if(['all','up','down','none'].includes(j.dir))histDir=j.dir;
+    if(j.inst==='all'||j.inst==='none'||INSTS.includes(j.inst))instF=j.inst;
+    if(j.asset==='all'||j.asset==='none'||ASSETS.includes(j.asset))assetF=j.asset;
+    chgOnly=!!j.chg;
+  }catch(e){}
+})();
+function saveUI(){try{localStorage.setItem(UIK,JSON.stringify({sort:histSort,dir:histDir,inst:instF,asset:assetF,chg:chgOnly}));}catch(e){}}
+$('#histSort').value=histSort;$('#histDir').value=histDir;$('#chgOnly').checked=chgOnly;
 // Ricerca su ticker e nome: ignora maiuscole e accenti, tutte le parole devono comparire
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const qMatch=(e,q)=>{const t=norm(e.sym+' '+e.name);return norm(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w));};
 const fmtD=ts=>new Date(ts).toLocaleDateString('it-IT');
 const fmtDT=ts=>new Date(ts).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const num=x=>x==null||x===''?null:Number.isFinite(+x)?+x:null;
 function cleanSnap(s){
   if(!s||typeof s!=='object')return null;
@@ -844,7 +1048,22 @@ function cleanItem(it){
   if(!it||typeof it.sym!=='string')return null;
   const last=cleanSnap(it.last);if(!last)return null;
   const log=(Array.isArray(it.log)?it.log:[]).map(cleanSnap).filter(Boolean);if(!log.length)log.push(last);
-  return {sym:it.sym.slice(0,30),name:String(it.name||'').slice(0,120),type:cleanType(it.type),cur:String(it.cur||'').slice(0,10),addedAt:num(it.addedAt)??last.at,last,prev:cleanSnap(it.prev),log:log.slice(-30),err:it.err?String(it.err).slice(0,300):null,n:num(it.n)||1};
+  const o={sym:it.sym.slice(0,30),name:String(it.name||'').slice(0,120),
+    inst:cleanCls('inst',it.inst),asset:cleanCls('asset',it.asset),instM:!!it.instM,assetM:!!it.assetM,yType:String(it.yType||'').toUpperCase().slice(0,24),
+    cur:String(it.cur||'').slice(0,10),addedAt:num(it.addedAt)??last.at,last,prev:cleanSnap(it.prev),log:log.slice(-30),err:it.err?String(it.err).slice(0,300):null,n:num(it.n)||1};
+  // migrazione: la vecchia tipologia era una scelta manuale e diventa Asset class (manuale)
+  if(!o.assetM&&!o.asset&&OLD_TYPE[it.type]){o.asset=OLD_TYPE[it.type];o.assetM=true;}
+  applyAuto(o);
+  return o;
+}
+// Unisce la classificazione di src in dst: la scelta manuale vince su quella automatica
+function mergeCls(dst,src){
+  for(const f of ['inst','asset']){
+    const m=f+'M';
+    if(src[m]&&!dst[m]){dst[f]=src[f];dst[m]=true;}
+    else if(!src[m]&&!dst[m]&&!dst[f]&&src[f])dst[f]=src[f];
+  }
+  if(!dst.yType&&src.yType)dst.yType=src.yType;
 }
 // ---- Salvataggio: IndexedDB (quota ampia) con ripiego su localStorage (≈5 MB condivisi con gli altri strumenti dello stesso sito)
 const withTimeout=(pr,ms,msg)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg||'timeout')),ms))]);
@@ -864,8 +1083,8 @@ function mergeItems(target,list){
     const it=cleanItem(raw);if(!it)continue;
     const cur=target.find(x=>x.sym===it.sym);
     if(!cur){target.push(it);add++;}
-    else if(it.last.at>cur.last.at){if(!it.type)it.type=cur.type;target[target.indexOf(cur)]=it;upd++;}
-    else if(!cur.type&&it.type)cur.type=it.type;
+    else if(it.last.at>cur.last.at){mergeCls(it,cur);target[target.indexOf(cur)]=it;upd++;}
+    else mergeCls(cur,it);
   }
   return {add,upd};
 }
@@ -892,134 +1111,246 @@ function updateWarn(){
 }
 // caricamento: legge IndexedDB e l'eventuale vecchia copia in localStorage, unisce e migra
 const histReady=withTimeout((async()=>{
-  const srcs=[];
-  try{const t=await IDB.get('history');if(t)srcs.push(JSON.parse(t));}catch(e){}
-  try{const t=lsGet();if(t)srcs.push(JSON.parse(t));}catch(e){}
+  const srcs=[],raws=[];
+  try{const t=await IDB.get('history');if(t){raws.push(t);srcs.push(JSON.parse(t));}}catch(e){}
+  try{const t=lsGet();if(t){raws.push(t);srcs.push(JSON.parse(t));}}catch(e){}
   const items=[];let lu=null;
   for(const j of srcs){if(j&&Array.isArray(j.items)){mergeItems(items,j.items);const t=num(j.lastUpdate);if(t&&(!lu||t>lu))lu=t;}}
-  H={items,lastUpdate:lu};
-  if(lsGet()!==null){await saveNow();}    // migrazione dal vecchio localStorage
+  H={v:2,items,lastUpdate:lu};
+  const old=srcs.some(j=>j&&j.v!==2&&Array.isArray(j.items)&&j.items.length);
+  if(old){
+    // prima di convertire al nuovo formato tiene una copia intatta dei dati vecchi (una sola volta)
+    try{if(!(await IDB.get('history_pre_v2')))await IDB.set('history_pre_v2',raws[0]);}
+    catch(e){try{if(!localStorage.getItem('rb_history_pre_v2'))localStorage.setItem('rb_history_pre_v2',raws[0]);}catch(_){}}
+  }
+  if(old||lsGet()!==null)await saveNow();    // migrazione al nuovo formato / dal vecchio localStorage
 })(),6000,'avvio storico').catch(()=>{});
 function snap(res){
   return {at:Date.now(),d:res.bars[res.last].t,price:+res.c.toFixed(res.c<1?5:3),phaseKey:res.phase.key,phase:res.phase.label,badge:res.phase.badge,tone:res.phase.tone,
     score:Math.round(res.phase.score),lat:Math.round(res.scores.lat),ent:Math.round(res.scores.ent),brk:res.scores.brk==null?null:Math.round(res.scores.brk),
     pos:isFinite(res.pos)?Math.round(res.pos):null,adx:Math.round(res.adx[res.last])};
 }
-function saveSnapshot(sym,name,cur,res){
+function saveSnapshot(sym,name,cur,res,yType){
   const s=snap(res);let e=H.items.find(x=>x.sym===sym);
-  if(!e){e={sym,name,type:'',cur,addedAt:s.at,last:s,prev:null,log:[s],err:null,n:1};H.items.push(e);}
+  if(!e){e={sym,name,inst:'',asset:'',instM:false,assetM:false,yType:'',cur,addedAt:s.at,last:s,prev:null,log:[s],err:null,n:1};H.items.push(e);}
   else{
     e.name=name||e.name;e.cur=cur||e.cur;e.err=null;e.n=(e.n||1)+1;
     const l=e.last;
     if(l.d===s.d&&l.phaseKey===s.phaseKey){e.last=s;e.log[e.log.length-1]=s;}   // stessa barra e stessa fase: aggiorna soltanto
     else{e.prev=l;e.last=s;e.log.push(s);if(e.log.length>30)e.log.shift();}
   }
+  applyAuto(e,yType);
   saveH();
 }
-function saveFromAnalyses(){
-  for(const a of analyses){const st=store.get(a.sym);if(a.res&&st&&st.src==='yahoo')saveSnapshot(a.sym,a.name,a.cur,a.res);}
+function saveFromAnalyses(syms){
+  for(const a of analyses){const st=store.get(a.sym);if(a.res&&st&&st.src==='yahoo'&&syms.includes(a.sym))saveSnapshot(a.sym,a.name,a.cur,a.res,st.yType);}
   renderHist();
 }
 const changed=e=>e.prev&&e.prev.phaseKey!==e.last.phaseKey?1:0;
 // punteggi colorati: il totale col colore della fase (con barra), i tre parziali col proprio colore; sotto 40 sono attenuati
 const scC=(v,col)=>v==null?'<span class="small">—</span>':`<b style="color:${col};opacity:${v>=40?1:.55}">${v}</b>`;
 const scBig=(v,col)=>`<div style="min-width:46px"><b style="color:${col};font-size:15px">${v}</b><div class="bar" style="margin-top:3px"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div></div>`;
+const clsRank=(e,f)=>e[f]?CLS[f].list.indexOf(e[f]):99;
 const SORTS={
   recent:(a,b)=>b.last.at-a.last.at,
   change:(a,b)=>changed(b)-changed(a)||b.last.at-a.last.at,
   score:(a,b)=>b.last.score-a.last.score,
   phase:(a,b)=>a.last.phase.localeCompare(b.last.phase)||b.last.score-a.last.score,
-  type:(a,b)=>typeRank(a)-typeRank(b)||b.last.score-a.last.score,
+  inst:(a,b)=>clsRank(a,'inst')-clsRank(b,'inst')||b.last.score-a.last.score,
+  asset:(a,b)=>clsRank(a,'asset')-clsRank(b,'asset')||b.last.score-a.last.score,
   sym:(a,b)=>a.sym.localeCompare(b.sym)
 };
-const typeRank=e=>e.type?TYPES.indexOf(e.type):99;
 // Direzione di una fase: +1 rialzista, −1 ribassista, 0 senza direzione (laterale, entrata nel range, falsi breakout, fase indefinita)
 const DIRS={brkUp:1,testUp:1,trendUp:1,brkDn:-1,testDn:-1,trendDn:-1};
 const dirOf=s=>DIRS[s.phaseKey]||0;
 const DIRF={all:()=>true,up:s=>dirOf(s)===1,down:s=>dirOf(s)===-1,none:s=>dirOf(s)===0};
-const typeCell=e=>`<select class="typesel${e.type?'':' unset'}" data-sym="${esc(e.sym)}" title="Tipologia (la assegni tu)" aria-label="Tipologia di ${esc(e.sym)}"><option value="">—</option>${TYPES.map(t=>`<option value="${t}"${e.type===t?' selected':''}>${t}</option>`).join('')}</select>`;
-const typeMatch=(e,k)=>k==='all'||(k==='none'?!e.type:e.type===k);
-function rowHtml(e){
-  const l=e.last,p=e.prev,col=TONE[l.tone]||COL.muted,open=expanded.has(e.sym);
-  let v=`<span class="small">${(e.n||1)>1?'fase invariata':'prima analisi'}</span>`;
-  if(e.err)v=`<span style="color:var(--red)" title="${esc(e.err)}">errore aggiornamento</span>`;
-  else if(p){
-    const dl=l.score-p.score;
-    v=(p.phaseKey!==l.phaseKey?`<span class="chg" title="Fase precedente">da ${esc(p.phase)}</span>`:'<span class="small">fase invariata</span>')+` <span class="small">${dl>0?'+':''}${dl} pt</span>`;
+const clsMatch=(e,f,k)=>k==='all'||(k==='none'?!e[f]:e[f]===k);
+// Menu Instrument / Asset class (in corsivo se assegnato in automatico)
+const clsSel=(e,f)=>{
+  const v=e[f],m=e[f+'M'];
+  return `<select class="clssel${v?'':' unset'}${m?'':' auto'}" data-sym="${esc(e.sym)}" data-f="${f}" aria-label="${CLS[f].label} ${esc(e.sym)}" title="${m?'Scelta manuale':'Assegnato in automatico: scegli un valore per fissarlo'}"><option value=""${v?'':' selected'}>Unassigned</option>${CLS[f].list.map(t=>`<option value="${esc(t)}"${v===t?' selected':''}>${esc(t)}</option>`).join('')}${m?'<option value="__auto">↺ Auto</option>':''}</select>`;
+};
+function setCls(sym,f,v){
+  const e=H.items.find(x=>x.sym===sym);if(!e||!CLS[f])return;
+  if(v==='__auto'){e[f+'M']=false;e[f]=autoCls(e.sym,e.name,e.yType)[f];}
+  else{e[f]=cleanCls(f,v);e[f+'M']=true;}
+  saveH();renderHist();if(curTab==='titolo')render();
+}
+// Titoli che passano tutti i filtri: quelli mostrati, quelli che "Aggiorna" riscarica e quelli delle frecce ‹ ›
+const visibleItems=()=>H.items.filter(e=>qMatch(e,histQ)&&clsMatch(e,'inst',instF)&&clsMatch(e,'asset',assetF)&&DIRF[histDir](e.last)&&(!chgOnly||changed(e)));
+const sortedVisible=()=>visibleItems().sort(SORTS[histSort]||SORTS.recent);
+const isFiltered=()=>instF!=='all'||assetF!=='all'||histDir!=='all'||chgOnly||!!histQ.trim();
+const mq=window.matchMedia('(max-width:640px)');
+// inline=true (schede mobile): il motivo dell'errore compare sotto il pulsante; in tabella va in una riga a sé
+function varHtml(e,inline){
+  const l=e.last,p=e.prev;
+  if(e.err){
+    const o=errOpen.has(e.sym);
+    return `<button class="errbtn" data-act="err" aria-expanded="${o}" title="${esc(e.err)}">errore aggiornamento ${o?'▴':'▾'}</button>${o&&inline?`<div class="errmsg">${esc(e.err)}</div>`:''}`;
   }
-  let h=`<tr data-sym="${esc(e.sym)}"><td class="tog" data-act="tog">${open?'▾':'▸'}</td>
-      <td data-act="tog" style="cursor:pointer"><b>${esc(e.sym)}</b><div class="small nowrap">${esc(e.name||'')}</div></td>
-      <td>${typeCell(e)}</td>
-      <td><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
+  if(!p)return `<span class="small">${(e.n||1)>1?'fase invariata':'prima analisi'}</span>`;
+  const dl=l.score-p.score;
+  return (p.phaseKey!==l.phaseKey?`<span class="chg" title="Fase precedente">da ${esc(p.phase)}</span>`:'<span class="small">fase invariata</span>')+` <span class="small">${dl>0?'+':''}${dl} pt</span>`;
+}
+function logHtml(e){
+  return `<table><thead><tr><th>Dato del</th><th>Fase</th><th>Punt.</th><th>Lat./Ent./Usc.</th><th>Prezzo</th><th>Analizzato</th></tr></thead><tbody>`+
+    [...e.log].reverse().map(x=>`<tr><td class="nowrap">${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${scC(x.score,TONE[x.tone]||COL.muted)}</td><td class="nowrap">${scC(x.lat,COL.gold)} / ${scC(x.ent,COL.blue)} / ${scC(x.brk,x.tone==='down'?COL.red:COL.green)}</td><td>${fp(x.price)}</td><td class="nowrap">${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table>`;
+}
+function rowHtml(e){
+  const l=e.last,col=TONE[l.tone]||COL.muted,open=expanded.has(e.sym);
+  let h=`<tr class="hrow" data-sym="${esc(e.sym)}" tabindex="0">
+      <td><button class="tog" data-act="tog" aria-expanded="${open}" aria-label="Cronologia di ${esc(e.sym)}" title="Cronologia">${open?'▾':'▸'}</button></td>
+      <td><b>${esc(e.sym)}</b><div class="small nowrap">${esc(e.name||'')}</div></td>
+      <td class="clscell">${clsSel(e,'inst')}${clsSel(e,'asset')}</td>
+      <td class="phcell"><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
       <td>${scBig(l.score,col)}</td><td>${scC(l.lat,COL.gold)}</td><td>${scC(l.ent,COL.blue)}</td><td>${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</td>
       <td class="nowrap">${fp(l.price)} ${esc(e.cur||'')}</td><td class="nowrap">${fmtD(l.d*1000)}<div class="small">analizzato ${fmtDT(l.at)}</div></td>
-      <td>${v}</td>
-      <td class="nowrap"><button class="mini" data-act="open" title="Apri nella scheda Titolo">Apri</button> <button class="mini" data-act="upd" title="Aggiorna questo titolo">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico">✕</button></td></tr>`;
-  if(open){
-    h+=`<tr class="sub"><td></td><td colspan="11"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div><table><thead><tr><th>Dato del</th><th>Fase</th><th>Punt.</th><th>Lat./Ent./Usc.</th><th>Prezzo</th><th>Analizzato</th></tr></thead><tbody>`+
-      [...e.log].reverse().map(x=>`<tr><td>${fmtD(x.d*1000)}</td><td><span class="dot" style="background:${TONE[x.tone]||COL.muted}"></span>${esc(x.phase)}</td><td>${scC(x.score,TONE[x.tone]||COL.muted)}</td><td>${scC(x.lat,COL.gold)} / ${scC(x.ent,COL.blue)} / ${scC(x.brk,x.tone==='down'?COL.red:COL.green)}</td><td>${fp(x.price)}</td><td>${fmtDT(x.at)}</td></tr>`).join('')+`</tbody></table></td></tr>`;
-  }
+      <td>${varHtml(e)}</td>
+      <td class="nowrap"><button class="mini" data-act="upd" title="Aggiorna questo titolo" aria-label="Aggiorna ${esc(e.sym)}">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico" aria-label="Rimuovi ${esc(e.sym)}">✕</button></td></tr>`;
+  if(e.err&&errOpen.has(e.sym))h+=`<tr class="sub"><td></td><td colspan="11"><div class="errmsg" style="max-width:none">Motivo dell'errore: ${esc(e.err)}</div></td></tr>`;
+  if(open)h+=`<tr class="sub"><td></td><td colspan="11"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div>${logHtml(e)}</td></tr>`;
   return h;
+}
+// Su schermo stretto: una scheda per titolo al posto della tabella
+function cardHtml(e){
+  const l=e.last,col=TONE[l.tone]||COL.muted,open=expanded.has(e.sym);
+  return `<div class="hcard" data-sym="${esc(e.sym)}" tabindex="0">
+    <div class="hc-top"><div><b>${esc(e.sym)}</b><div class="small">${esc(e.name||'')}</div></div><div class="hc-px"><b>${fp(l.price)}</b> <span class="small">${esc(e.cur||'')}</span><div class="small">dato del ${fmtD(l.d*1000)}</div></div></div>
+    <div class="hc-phase"><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></div>
+    <div class="hc-sc">${scBig(l.score,col)}<div class="hc-mini"><span>Lat. ${scC(l.lat,COL.gold)}</span><span>Ent. ${scC(l.ent,COL.blue)}</span><span>Usc. ${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</span></div></div>
+    <div class="hc-var">${varHtml(e,true)}</div>
+    <div class="hc-cls"><label>Instrument${clsSel(e,'inst')}</label><label>Asset class${clsSel(e,'asset')}</label></div>
+    <div class="hc-act"><button class="mini" data-act="tog" aria-expanded="${open}">${open?'▾':'▸'} Cronologia</button><span class="sp small">analizzato ${fmtDT(l.at)}</span><button class="mini" data-act="upd" aria-label="Aggiorna ${esc(e.sym)}" title="Aggiorna questo titolo">↻</button><button class="mini" data-act="del" aria-label="Rimuovi ${esc(e.sym)}" title="Rimuovi dallo storico">✕</button></div>
+    ${open?`<div class="hlog">${logHtml(e)}</div>`:''}
+  </div>`;
+}
+function fbar(f,sel,base){
+  const opts=[['all','All'],...CLS[f].list.map(t=>[t,t]),['none','Unassigned']];
+  return `<div class="typebar" role="group" aria-label="${CLS[f].label}"><span class="flab">${CLS[f].label}</span>`+opts.map(([k,lb])=>{
+    const n=k==='all'?base.length:base.filter(e=>clsMatch(e,f,k)).length;
+    return `<button class="tf${sel===k?' on':''}${n?'':' zero'}" data-f="${f}" data-v="${esc(k)}" aria-pressed="${sel===k}">${esc(lb)}<small>${n}</small></button>`;
+  }).join('')+`</div>`;
+}
+function renderProg(){
+  const box=$('#updBox');
+  if(!bulk){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  const p=bulk.n?Math.round(bulk.done/bulk.n*100):0;
+  $('#progBar').style.width=p+'%';box.querySelector('.progbar').setAttribute('aria-valuenow',String(p));
+  $('#progTxt').textContent=bulk.ac.signal.aborted?'Interrompo…':`Aggiorno ${bulk.sym} (${Math.min(bulk.done+1,bulk.n)}/${bulk.n}) · ${bulk.ok} ok${bulk.ko?` · ${bulk.ko} con errore`:''}`;
+  $('#updStop').disabled=bulk.ac.signal.aborted;
 }
 function renderHist(){
   $('#cnt').textContent=H.items.length;
   updateWarn();
-  $('#updAll').disabled=updating||!H.items.length;$('#updAll').textContent=updating?'Aggiornamento…':'↻ Aggiorna tutti';
+  const shown=sortedVisible(),nVis=shown.length,filtered=H.items.length&&isFiltered(),nErr=H.items.filter(e=>e.err).length;
+  $('#updAll').disabled=updating||!nVis;$('#updAll').textContent=updating?'Aggiornamento…':filtered?`↻ Aggiorna filtrati (${nVis})`:'↻ Aggiorna tutti';
+  $('#retryErr').classList.toggle('hidden',!nErr||updating);$('#retryErr').textContent=`Riprova errori (${nErr})`;
   $('#clrAll').textContent=clrArm?'Confermi? Clicca ancora':'Svuota';
-  $('#updInfo').textContent=updating?updMsg:[updMsg,H.lastUpdate?'Ultimo aggiornamento: '+fmtDT(H.lastUpdate):''].filter(Boolean).join(' · ');
-  const box=$('#histBody'),bar=$('#typeBar');
+  $('#updInfo').textContent=updating?(bulk?'':updMsg):[updMsg,H.lastUpdate?'Ultimo aggiornamento: '+fmtDT(H.lastUpdate):''].filter(Boolean).join(' · ');
+  renderProg();
+  const box=$('#histBody'),bars=$('#fltBars');
   $('#histQ').classList.toggle('hidden',!H.items.length);
-  if(!H.items.length){histQ=$('#histQ').value='';bar.innerHTML='';$('#fCnt').textContent='';box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
-  // barra delle tipologie, con il numero di titoli per ciascuna
-  const tfs=[['all','Tutti'],...TYPES.map(t=>[t,t]),['none','Non assegnati']];
-  bar.innerHTML=tfs.map(([k,lb])=>`<button class="tf${typeF===k?' on':''}" data-tf="${k}">${lb}<small>${H.items.filter(e=>typeMatch(e,k)).length}</small></button>`).join('');
-  const found=H.items.filter(e=>qMatch(e,histQ));
-  const shown=found.filter(e=>typeMatch(e,typeF)&&DIRF[histDir](e.last));
-  $('#fCnt').textContent=(typeF==='all'&&histDir==='all'&&!histQ.trim())?'':shown.length+' di '+H.items.length;
-  if(!shown.length){
+  if(!H.items.length){histQ=$('#histQ').value='';bars.innerHTML='';$('#fCnt').textContent='';box.innerHTML='<div class="empty">Nessun titolo nello storico. Ogni titolo analizzato con dati Yahoo viene salvato qui automaticamente (demo e CSV no, perché non si possono aggiornare).</div>';return;}
+  // filtri: i contatori di Asset class seguono l'Instrument scelto
+  bars.innerHTML=fbar('inst',instF,H.items)+fbar('asset',assetF,H.items.filter(e=>clsMatch(e,'inst',instF)));
+  $('#fCnt').textContent=filtered?nVis+' di '+H.items.length:'';
+  if(!nVis){
+    const found=H.items.filter(e=>qMatch(e,histQ));
     const msg=!histQ.trim()?'Nessun titolo corrisponde ai filtri selezionati.'
-      :found.length?`Trovati ${found.length} titoli per "${esc(histQ.trim())}", ma nascosti dai filtri di tipologia o direzione.`
+      :found.length?`Trovati ${found.length} titoli per "${esc(histQ.trim())}", ma nascosti dagli altri filtri.`
       :`Nessun titolo nello storico corrisponde a "${esc(histQ.trim())}".`;
     box.innerHTML='<div class="empty">'+msg+'</div>';return;
   }
-  const items=shown.sort(SORTS[histSort]||SORTS.recent);
-  const gc={};items.forEach(e=>{const g=e.type||'';gc[g]=(gc[g]||0)+1;});
-  let h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Tipo</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
-  let curG=null;
-  for(const e of items){
-    if(histSort==='type'&&(e.type||'')!==curG){curG=e.type||'';h+=`<tr class="grp"><td colspan="12">${esc(curG||'Non assegnato')} · ${gc[curG]}</td></tr>`;}
+  // raggruppamento quando si ordina per Instrument o Asset class
+  const gf=histSort==='inst'||histSort==='asset'?histSort:null,gc={};
+  if(gf)shown.forEach(e=>{gc[e[gf]]=(gc[e[gf]]||0)+1;});
+  let curG=null,h='';
+  if(mq.matches){
+    for(const e of shown){
+      if(gf&&e[gf]!==curG){curG=e[gf];h+=`<div class="grpc">${esc(curG||'Unassigned')} · ${gc[curG]}</div>`;}
+      h+=cardHtml(e);
+    }
+    box.innerHTML='<div class="hcards">'+h+'</div>';return;
+  }
+  h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Instrument<br>Asset class</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
+  for(const e of shown){
+    if(gf&&e[gf]!==curG){curG=e[gf];h+=`<tr class="grp"><td colspan="12">${esc(curG||'Unassigned')} · ${gc[curG]}</td></tr>`;}
     h+=rowHtml(e);
   }
   box.innerHTML=h+'</tbody></table></div>';
 }
-async function updateOne(sym){
-  const e=H.items.find(x=>x.sym===sym);if(!e)return false;
+mq.addEventListener('change',renderHist);
+// Aggiorna un titolo dello storico. true = ok, false = errore, null = titolo non più nello storico
+async function updateOne(sym,signal){
   for(let t=0;t<2;t++){
-    try{const r=await fetchSeries(sym);saveSnapshot(sym,r.name,r.cur,analyze(r.bars,opts()));return true;}
-    catch(err){
+    if(!H.items.some(x=>x.sym===sym))return null;
+    try{
+      const r=await fetchSeries(sym,true,signal);cache.set(sym,r);
+      if(!H.items.some(x=>x.sym===sym))return null;
+      saveSnapshot(sym,r.name,r.cur,analyze(r.bars,opts()),r.yType);return true;
+    }catch(err){
+      if(err.aborted)throw err;
+      const e=H.items.find(x=>x.sym===sym);if(!e)return null;
       e.err=err.message;
       if(err.notFound||t===1)break;
-      await sleep(3000);                       // un secondo tentativo (limiti di richieste dei proxy)
+      await sleep(3000,signal);                // un secondo tentativo (limiti di richieste dei proxy)
     }
   }
   saveH();return false;
 }
-async function updateAll(){
-  if(updating||!H.items.length)return;
-  updating=true;clrArm=false;let ok=0,ko=0;const list=H.items.map(x=>x.sym);
+// Aggiornamento di massa con barra di avanzamento; "Interrompi" ferma anche il download in corso
+async function updateAll(retry){
+  const list=retry?H.items.filter(e=>e.err).map(e=>e.sym):sortedVisible().map(x=>x.sym);   // l'elenco si fissa al clic
+  if(updating||!list.length)return;
+  const all=!retry&&list.length===H.items.length;
+  updating=true;clrArm=false;updMsg='';
+  bulk={n:list.length,done:0,ok:0,ko:0,sym:list[0],ac:new AbortController()};
+  let stopped=false;
   for(let i=0;i<list.length;i++){
-    updMsg=`Aggiorno ${list[i]} (${i+1}/${list.length})…`;renderHist();
-    (await updateOne(list[i]))?ok++:ko++;
-    await sleep(350);
+    bulk.sym=list[i];renderHist();
+    try{const r=await updateOne(list[i],bulk.ac.signal);if(r===true)bulk.ok++;else if(r===false)bulk.ko++;}
+    catch(e){if(e.aborted){stopped=true;break;}bulk.ko++;}
+    bulk.done=i+1;renderProg();
+    if(i<list.length-1){try{await sleep(350,bulk.ac.signal);}catch(e){stopped=true;break;}}
   }
-  H.lastUpdate=Date.now();saveH();updating=false;
-  updMsg=`Aggiornati ${ok} su ${list.length}${ko?` · ${ko} con errore (passa il mouse su "errore aggiornamento")`:''}`;
+  const {ok,ko,n,done}=bulk;
+  if(all&&!stopped)H.lastUpdate=Date.now();   // "Ultimo aggiornamento" vale solo per l'intero storico
+  saveH();updating=false;bulk=null;
+  updMsg=(stopped?`Interrotto dopo ${done} su ${n}: aggiornati ${ok}`:`Aggiornati ${ok} su ${n}`)+(ko?` · ${ko} con errore (tocca "errore aggiornamento" per vedere il motivo)`:'');
   renderHist();
 }
 async function updateRow(sym){
   if(updating)return;updating=true;updMsg=`Aggiorno ${sym}…`;renderHist();
-  const ok=await updateOne(sym);updating=false;updMsg=ok?`${sym} aggiornato`:`${sym}: aggiornamento non riuscito`;renderHist();
+  let ok=false;try{ok=await updateOne(sym);}catch(e){}
+  updating=false;updMsg=ok?`${sym} aggiornato`:ok===null?'':`${sym}: aggiornamento non riuscito`;renderHist();
 }
+// Rimozione con "Annulla" per 6 secondi: torna al suo posto con cronologia e classificazione
+function delItem(sym){
+  const i=H.items.findIndex(x=>x.sym===sym);if(i<0)return;
+  const item=H.items[i];H.items.splice(i,1);
+  if(undo)clearTimeout(undo.timer);
+  undo={item,idx:i,exp:expanded.has(sym),errO:errOpen.has(sym),timer:setTimeout(()=>{undo=null;$('#toast').classList.add('hidden');},6000)};
+  expanded.delete(sym);errOpen.delete(sym);saveH();renderHist();
+  const t=$('#toast'),b=t.querySelector('.tbar');
+  $('#toastMsg').textContent=`${sym} rimosso dallo storico`;t.classList.remove('hidden');
+  b.style.animation='none';void b.offsetWidth;b.style.animation='';
+}
+function doUndo(){
+  if(!undo)return;
+  const u=undo,it=u.item;undo=null;clearTimeout(u.timer);$('#toast').classList.add('hidden');
+  const cur=H.items.find(x=>x.sym===it.sym);
+  if(!cur)H.items.splice(Math.min(u.idx,H.items.length),0,it);
+  else{   // nel frattempo è stato rianalizzato: riunisce la cronologia
+    cur.log=it.log.concat(cur.log.filter(s=>s.at>it.last.at)).slice(-30);
+    cur.addedAt=Math.min(cur.addedAt,it.addedAt);cur.n=(cur.n||1)+(it.n||1);
+    if(!cur.prev&&it.last.phaseKey!==cur.last.phaseKey)cur.prev=it.last;
+    mergeCls(cur,it);
+  }
+  if(u.exp)expanded.add(it.sym);if(u.errO)errOpen.add(it.sym);
+  saveH();renderHist();
+}
+$('#toastBtn').addEventListener('click',doUndo);
 function dl(text,name,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
@@ -1027,8 +1358,8 @@ function dl(text,name,type){
 function exportCsv(){
   if(!H.items.length)return;
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
-  const rows=[['Ticker','Nome','Tipologia','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Fase precedente','Analizzato il']]
-   .concat(H.items.map(e=>[e.sym,e.name,e.type||'',e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
+  const rows=[['Ticker','Nome','Instrument','Asset class','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Fase precedente','Analizzato il']]
+   .concat(H.items.map(e=>[e.sym,e.name,e.inst||'Unassigned',e.asset||'Unassigned',e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
   dl('﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'storico-scanner.csv','text/csv;charset=utf-8');
 }
 function importJson(file){
@@ -1041,21 +1372,28 @@ function importJson(file){
   });
 }
 function showTab(t){
+  if(curTab==='storico'&&t!=='storico')histScroll=window.scrollY;   // per "← Storico" alla stessa posizione
+  const back=t==='storico'&&curTab!=='storico';
+  curTab=t;
   document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',String(b.dataset.tab===t));});
   $('#pane-titolo').classList.toggle('hidden',t!=='titolo');$('#pane-storico').classList.toggle('hidden',t!=='storico');
-  if(t==='titolo')draw();else renderHist();
+  if(t==='titolo')render();
+  else{renderHist();if(back)window.scrollTo(0,histScroll);}
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-$('#updAll').addEventListener('click',updateAll);
-$('#histSort').addEventListener('change',e=>{histSort=e.target.value;renderHist();});
-$('#histDir').addEventListener('change',e=>{histDir=e.target.value;renderHist();});
+$('#updAll').addEventListener('click',()=>updateAll(false));
+$('#retryErr').addEventListener('click',()=>updateAll(true));
+$('#updStop').addEventListener('click',()=>{if(bulk){bulk.ac.abort();renderProg();}});
+$('#histSort').addEventListener('change',e=>{histSort=e.target.value;saveUI();renderHist();});
+$('#histDir').addEventListener('change',e=>{histDir=e.target.value;saveUI();renderHist();});
+$('#chgOnly').addEventListener('change',e=>{chgOnly=e.target.checked;saveUI();renderHist();});
 $('#histQ').addEventListener('input',e=>{histQ=e.target.value;renderHist();});
-$('#typeBar').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;typeF=b.dataset.tf;renderHist();});
-$('#histBody').addEventListener('change',e=>{
-  const sel=e.target.closest('select.typesel');if(!sel)return;
-  const it=H.items.find(x=>x.sym===sel.dataset.sym);if(!it)return;
-  it.type=cleanType(sel.value);saveH();renderHist();
+$('#fltBars').addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]');if(!b)return;
+  if(b.dataset.f==='inst')instF=b.dataset.v;else assetF=b.dataset.v;
+  saveUI();renderHist();
 });
+$('#histBody').addEventListener('change',e=>{const s=e.target.closest('select.clssel');if(s)setCls(s.dataset.sym,s.dataset.f,s.value);});
 $('#expCsv').addEventListener('click',exportCsv);
 $('#expJson').addEventListener('click',()=>{if(H.items.length)dl(JSON.stringify(H),'storico-scanner-backup.json','application/json');});
 $('#impJson').addEventListener('change',e=>{const f=e.target.files[0];if(f)importJson(f);e.target.value='';});
@@ -1064,13 +1402,27 @@ $('#clrAll').addEventListener('click',()=>{
   if(!clrArm){clrArm=true;renderHist();setTimeout(()=>{if(clrArm){clrArm=false;renderHist();}},4000);return;}
   clrArm=false;H.items=[];H.lastUpdate=null;updMsg='';saveH();renderHist();
 });
+// Clic sulla riga (o sulla scheda) = apre il titolo; menu, ↻, ✕, ▸ e il motivo dell'errore no
+const refocus=(sym,act)=>{const h=[...$('#histBody').querySelectorAll('.hrow,.hcard')].find(x=>x.dataset.sym===sym),b=h&&h.querySelector(`[data-act="${act}"]`);if(b)b.focus();};
 $('#histBody').addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b)return;
-  const sym=b.closest('tr').dataset.sym,act=b.dataset.act;
-  if(act==='tog'){expanded.has(sym)?expanded.delete(sym):expanded.add(sym);renderHist();}
-  else if(act==='open'){$('#sym').value=sym;showTab('titolo');run();}
-  else if(act==='upd')updateRow(sym);
-  else if(act==='del'){H.items=H.items.filter(x=>x.sym!==sym);expanded.delete(sym);saveH();renderHist();}
+  const host=e.target.closest('.hrow,.hcard');if(!host)return;
+  const sym=host.dataset.sym,b=e.target.closest('[data-act]');
+  if(b){
+    const act=b.dataset.act;
+    if(act==='tog'){expanded.has(sym)?expanded.delete(sym):expanded.add(sym);renderHist();refocus(sym,'tog');}
+    else if(act==='err'){errOpen.has(sym)?errOpen.delete(sym):errOpen.add(sym);renderHist();refocus(sym,'err');}
+    else if(act==='upd')updateRow(sym);
+    else if(act==='del')delItem(sym);
+    return;
+  }
+  if(e.target.closest('select,option,button,input,a,label,.errmsg,.hlog'))return;
+  if(String(window.getSelection&&window.getSelection()).trim())return;   // sta selezionando del testo
+  openFromHist(sym);
+});
+$('#histBody').addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  const host=e.target.closest('.hrow,.hcard');
+  if(host&&e.target===host){e.preventDefault();openFromHist(host.dataset.sym);}
 });
 histReady.then(()=>{renderHist();updateWarn();});
 </script>
