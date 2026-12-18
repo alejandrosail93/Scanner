@@ -129,6 +129,20 @@ button.tog{background:none;border:none;padding:2px 6px;color:var(--muted);font-s
 .prog.hidden{display:none}
 .progbar{flex:1;min-width:140px;height:8px;background:#0d1a2e;border-radius:99px;overflow:hidden}
 .progbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+/* segnale Buy / Wait / Sell */
+.sig{display:flex;gap:6px;margin:12px 0 0}
+.hero .sig{max-width:440px}
+.sg{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;border-radius:8px;color:#0a1628;opacity:.72;line-height:1.15}
+.sg small{font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.sg b{font-size:20px}
+.sg.top{opacity:1;box-shadow:0 0 0 2px var(--text)}
+.sig.mini{margin:0;gap:4px;min-width:150px}
+.sig.mini .sg{padding:3px 4px;border-radius:6px}
+.sig.mini .sg small{font-size:9px}
+.sig.mini .sg b{font-size:13px}
+td.sigcell{min-width:160px}
+.hc-sigw{margin-top:10px}
+.sigcap{margin:8px 0 0;font-size:12px;color:var(--muted);max-width:440px}
 /* scheda titolo */
 .tnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .navp{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
@@ -889,7 +903,7 @@ function render(){
     <div class="herotop"><div style="color:var(--muted);font-size:13px">${esc(a.sym)} · ${esc(a.name||'')} · ultimo ${fp(r.c)} ${esc(a.cur||'')} · ${new Date(r.bars[r.last].t*1000).toLocaleDateString('it-IT')}${when}</div>${st?.src==='yahoo'?`<button class="mini" id="reload" title="Riscarica i dati e ricalcola l'analisi"${reloading?' disabled':''}>${reloading===a.sym?'Aggiornamento…':'↻ Aggiorna'}</button>`:''}</div>
     ${cls}
     <p class="phase" style="color:${col}">${esc(r.phase.label)}<span class="badge">${esc(r.phase.badge)}</span></p>
-    <ul class="bullets">${r.details.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></div>`;
+    <ul class="bullets">${r.details.filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${sigHtml(snap(r),'')}${sigNote(r)}</div></div></div>`;
 
   html+=`<div class="grid3">`+
     scoreCard('Laterale — siamo dentro un range?',r.scores.lat,r.comps.lat,COL.gold)+
@@ -1147,6 +1161,44 @@ function saveFromAnalyses(syms){
   renderHist();
 }
 const changed=e=>e.prev&&e.prev.phaseKey!==e.last.phaseKey?1:0;
+// ---- Segnale Buy / Wait / Sell: pesi indicativi (somma sempre 100) ----
+// Usa solo i campi salvati nello storico (phaseKey, score, pos): scheda Titolo e Storico mostrano gli stessi numeri.
+const SIG_PURE={            // [Buy, Wait, Sell] a piena convinzione, per fase
+  brkUp:[80,15,5],  testUp:[30,55,15], failUp:[10,35,55],
+  brkDn:[5,15,80],  testDn:[15,55,30], failDn:[55,35,10],
+  trendUp:[60,30,10], trendDn:[10,30,60],
+  entering:[15,70,15], weak:[20,60,20], chop:[20,60,20], undef:[15,70,15]
+};
+const SIG_PRIOR=[15,70,15]; // senza convinzione prevale Wait
+function bwsSignal(s){
+  let pure=SIG_PURE[s.phaseKey];
+  if(s.phaseKey==='inside'){   // dentro il range conta dove sta il prezzo: vicino al supporto → Buy, vicino alla resistenza → Sell
+    const p=s.pos==null?50:s.pos,sup=lin(p,50,10),res=lin(p,50,90);
+    pure=[20+45*sup,60-25*Math.max(sup,res),20+45*res];
+  }
+  if(!pure)pure=SIG_PRIOR;
+  const k=clamp((s.score||0)/100,0.35,1);   // punteggio basso → si torna verso Wait
+  const raw=pure.map((v,i)=>SIG_PRIOR[i]+(v-SIG_PRIOR[i])*k),tot=raw[0]+raw[1]+raw[2];
+  const q=raw.map(v=>v/tot*100),fl=q.map(Math.floor);
+  q.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,100-fl.reduce((a,b)=>a+b,0)).forEach(([,i])=>fl[i]++);   // resti al più grande: somma esatta 100
+  return {buy:fl[0],wait:fl[1],sell:fl[2]};
+}
+const SIGS=[['buy','Buy',COL.green,'Comprare'],['wait','Wait',COL.gold,'Aspettare / comprare al ribasso'],['sell','Sell',COL.red,'Vendere']];
+function sigHtml(s,cls){
+  const v=bwsSignal(s),top=Math.max(v.buy,v.wait,v.sell);
+  return `<div class="sig ${cls||''}" role="group" aria-label="Buy ${v.buy}%, Wait ${v.wait}%, Sell ${v.sell}%">`+
+    SIGS.map(([k,lb,col,tip])=>`<span class="sg${v[k]===top?' top':''}" style="background:${col}" title="${esc(tip)}: ${v[k]}%"><small>${lb}</small><b>${v[k]}%</b></span>`).join('')+`</div>`;
+}
+// Nota sotto i rettangoli della scheda Titolo; se conviene aspettare indica il livello per comprare al ribasso
+function sigNote(r){
+  const v=bwsSignal(snap(r)),ref=r.ref;
+  let t='Pesi indicativi derivati da fase, punteggio e posizione nel range: misurano la coerenza dei segnali tecnici, non la probabilità che il prezzo salga o scenda.';
+  if(ref&&isFinite(r.pos)&&r.pos>35&&v.wait>=v.buy){
+    const up=r.c>ref.top,lv=up?ref.top:ref.bot;
+    t=`Wait: un ingresso migliore sarebbe verso ${up?'il ritest della resistenza':'il supporto'} a ${fp(lv)} (${nf((r.c-lv)/r.c*100,1)}% sotto il prezzo attuale). `+t;
+  }
+  return `<p class="sigcap">${esc(t)}</p>`;
+}
 // punteggi colorati: il totale col colore della fase (con barra), i tre parziali col proprio colore; sotto 40 sono attenuati
 const scC=(v,col)=>v==null?'<span class="small">—</span>':`<b style="color:${col};opacity:${v>=40?1:.55}">${v}</b>`;
 const scBig=(v,col)=>`<div style="min-width:46px"><b style="color:${col};font-size:15px">${v}</b><div class="bar" style="margin-top:3px"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div></div>`;
@@ -1204,11 +1256,12 @@ function rowHtml(e){
       <td class="clscell">${clsSel(e,'inst')}${clsSel(e,'asset')}</td>
       <td class="phcell"><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></td>
       <td>${scBig(l.score,col)}</td><td>${scC(l.lat,COL.gold)}</td><td>${scC(l.ent,COL.blue)}</td><td>${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</td>
+      <td class="sigcell">${sigHtml(l,'mini')}</td>
       <td class="nowrap">${fp(l.price)} ${esc(e.cur||'')}</td><td class="nowrap">${fmtD(l.d*1000)}<div class="small">analizzato ${fmtDT(l.at)}</div></td>
       <td>${varHtml(e)}</td>
       <td class="nowrap"><button class="mini" data-act="upd" title="Aggiorna questo titolo" aria-label="Aggiorna ${esc(e.sym)}">↻</button> <button class="mini" data-act="del" title="Rimuovi dallo storico" aria-label="Rimuovi ${esc(e.sym)}">✕</button></td></tr>`;
-  if(e.err&&errOpen.has(e.sym))h+=`<tr class="sub"><td></td><td colspan="11"><div class="errmsg" style="max-width:none">Motivo dell'errore: ${esc(e.err)}</div></td></tr>`;
-  if(open)h+=`<tr class="sub"><td></td><td colspan="11"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div>${logHtml(e)}</td></tr>`;
+  if(e.err&&errOpen.has(e.sym))h+=`<tr class="sub"><td></td><td colspan="12"><div class="errmsg" style="max-width:none">Motivo dell'errore: ${esc(e.err)}</div></td></tr>`;
+  if(open)h+=`<tr class="sub"><td></td><td colspan="12"><div class="small" style="margin-bottom:4px">Cronologia (le analisi in cui la barra o la fase sono cambiate)</div>${logHtml(e)}</td></tr>`;
   return h;
 }
 // Su schermo stretto: una scheda per titolo al posto della tabella
@@ -1218,6 +1271,7 @@ function cardHtml(e){
     <div class="hc-top"><div><b>${esc(e.sym)}</b><div class="small">${esc(e.name||'')}</div></div><div class="hc-px"><b>${fp(l.price)}</b> <span class="small">${esc(e.cur||'')}</span><div class="small">dato del ${fmtD(l.d*1000)}</div></div></div>
     <div class="hc-phase"><span class="dot" style="background:${col}"></span>${esc(l.phase)}<div class="small">${esc(l.badge||'')}</div></div>
     <div class="hc-sc">${scBig(l.score,col)}<div class="hc-mini"><span>Lat. ${scC(l.lat,COL.gold)}</span><span>Ent. ${scC(l.ent,COL.blue)}</span><span>Usc. ${scC(l.brk,l.tone==='down'?COL.red:COL.green)}</span></div></div>
+    <div class="hc-sigw">${sigHtml(l,'mini')}</div>
     <div class="hc-var">${varHtml(e,true)}</div>
     <div class="hc-cls"><label>Instrument${clsSel(e,'inst')}</label><label>Asset class${clsSel(e,'asset')}</label></div>
     <div class="hc-act"><button class="mini" data-act="tog" aria-expanded="${open}">${open?'▾':'▸'} Cronologia</button><span class="sp small">analizzato ${fmtDT(l.at)}</span><button class="mini" data-act="upd" aria-label="Aggiorna ${esc(e.sym)}" title="Aggiorna questo titolo">↻</button><button class="mini" data-act="del" aria-label="Rimuovi ${esc(e.sym)}" title="Rimuovi dallo storico">✕</button></div>
@@ -1273,9 +1327,9 @@ function renderHist(){
     }
     box.innerHTML='<div class="hcards">'+h+'</div>';return;
   }
-  h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Instrument<br>Asset class</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
+  h=`<div style="overflow-x:auto"><table class="hist"><thead><tr><th></th><th>Titolo</th><th>Instrument<br>Asset class</th><th>Fase attuale</th><th>Punt.</th><th>Lat.</th><th>Ent.</th><th>Usc.</th><th>Buy · Wait · Sell</th><th>Prezzo</th><th>Ultimo dato</th><th>Variazione</th><th></th></tr></thead><tbody>`;
   for(const e of shown){
-    if(gf&&e[gf]!==curG){curG=e[gf];h+=`<tr class="grp"><td colspan="12">${esc(curG||'Unassigned')} · ${gc[curG]}</td></tr>`;}
+    if(gf&&e[gf]!==curG){curG=e[gf];h+=`<tr class="grp"><td colspan="13">${esc(curG||'Unassigned')} · ${gc[curG]}</td></tr>`;}
     h+=rowHtml(e);
   }
   box.innerHTML=h+'</tbody></table></div>';
@@ -1358,8 +1412,8 @@ function dl(text,name,type){
 function exportCsv(){
   if(!H.items.length)return;
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>v==null?'':String(v).replace('.',',');
-  const rows=[['Ticker','Nome','Instrument','Asset class','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Fase precedente','Analizzato il']]
-   .concat(H.items.map(e=>[e.sym,e.name,e.inst||'Unassigned',e.asset||'Unassigned',e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
+  const rows=[['Ticker','Nome','Instrument','Asset class','Valuta','Prezzo','Ultimo dato','Fase','Punteggio fase','Laterale','Entrata','Uscita','Posizione nel range %','Buy %','Wait %','Sell %','Fase precedente','Analizzato il']]
+   .concat(H.items.map(e=>[e.sym,e.name,e.inst||'Unassigned',e.asset||'Unassigned',e.cur,n(e.last.price),fmtD(e.last.d*1000),e.last.phase,e.last.score,e.last.lat,e.last.ent,n(e.last.brk),n(e.last.pos),...(v=>[v.buy,v.wait,v.sell])(bwsSignal(e.last)),e.prev?e.prev.phase:'',fmtDT(e.last.at)]));
   dl('﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'storico-scanner.csv','text/csv;charset=utf-8');
 }
 function importJson(file){
