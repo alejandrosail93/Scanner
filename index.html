@@ -235,6 +235,9 @@ td.sigcell{min-width:160px}
           <option value="recent">Most recent</option>
           <option value="change">Phase change first</option>
           <option value="score">Highest score</option>
+          <option value="buy">Highest Buy %</option>
+          <option value="wait">Highest Wait %</option>
+          <option value="sell">Highest Sell %</option>
           <option value="phase">By phase</option>
           <option value="inst">By instrument</option>
           <option value="asset">By asset class</option>
@@ -1033,7 +1036,7 @@ function applyAuto(e,yType){
 }
 let H={v:2,items:[],lastUpdate:null},persistOK=true,expanded=new Set(),errOpen=new Set(),histSort='recent',histDir='all',instF='all',assetF='all',chgOnly=false,histQ='',updating=false,updMsg='',clrArm=false,bulk=null,undo=null;
 // Filtri e ordinamento ricordati tra le sessioni
-const SORT_KEYS=['recent','change','score','phase','inst','asset','sym'];
+const SORT_KEYS=['recent','change','score','buy','wait','sell','phase','inst','asset','sym'];
 (function loadUI(){
   try{
     const j=JSON.parse(localStorage.getItem(UIK)||'null');if(!j)return;
@@ -1207,6 +1210,9 @@ const SORTS={
   recent:(a,b)=>b.last.at-a.last.at,
   change:(a,b)=>changed(b)-changed(a)||b.last.at-a.last.at,
   score:(a,b)=>b.last.score-a.last.score,
+  buy:(a,b)=>bwsSignal(b.last).buy-bwsSignal(a.last).buy||b.last.score-a.last.score,
+  wait:(a,b)=>bwsSignal(b.last).wait-bwsSignal(a.last).wait||b.last.score-a.last.score,
+  sell:(a,b)=>bwsSignal(b.last).sell-bwsSignal(a.last).sell||b.last.score-a.last.score,
   phase:(a,b)=>a.last.phase.localeCompare(b.last.phase)||b.last.score-a.last.score,
   inst:(a,b)=>clsRank(a,'inst')-clsRank(b,'inst')||b.last.score-a.last.score,
   asset:(a,b)=>clsRank(a,'asset')-clsRank(b,'asset')||b.last.score-a.last.score,
